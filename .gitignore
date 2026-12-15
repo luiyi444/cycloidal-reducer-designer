@@ -1,6 +1,7 @@
 # Archivos locales del propietario (decision: nunca se publican)
 log.md
 AGENTS.md
+DESIGN.md
 docs/superpowers/
 
 # Espacio de trabajo de ejecución de planes (scratch git-ignored)
