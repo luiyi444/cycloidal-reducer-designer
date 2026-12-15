@@ -161,11 +161,12 @@ class CheckResult:
 
 
 def check_design(Zc, Zp, R, e, Rr, t_rim, D_max, i, tolerance_pct,
-                 Z_out, Rd, r_pin, n=720):
+                 Z_out, Rd, r_pin, i_real=None, n=720):
     """Every design condition, individually.
 
-    ratio: the real ratio is Zc exactly (ring fixed, eccentric input, disc
-    output); its deviation from the requested i must fit the tolerance.
+    ratio: the real ratio (Zc for a single stage, or the override i_real
+    for a compounded train); its deviation from the requested i must fit
+    the tolerance.
     cusp: e*Zp > R keeps the trochoid clear of cusps.
     undercut: Rr below the tip-arc minimum curvature radius.
     roller_overlap: free gap R*sin(pi/Zp) - Rr between adjacent rollers.
@@ -173,7 +174,7 @@ def check_design(Zc, Zp, R, e, Rr, t_rim, D_max, i, tolerance_pct,
     output_fit: the output pin ring fits inside the disc with clearance.
     output_clear: adjacent output pins do not collide.
     """
-    i_real = float(Zc)
+    i_real = float(Zc) if i_real is None else float(i_real)
     dev_pct = abs(i_real - i) / i * 100.0 if i else float("inf")
     rho_min = min_curvature_radius_body_side(R, e, Zp, n)
     overlap_gap = R * math.sin(math.pi / Zp) - Rr
@@ -216,8 +217,10 @@ def guidance_for(checks, language="es"):
     Returns [{key, values}] where key names an i18n guidance_* sentence and
     values are its placeholders; the caller formats with i18n.t.
     """
-    return [{"key": _GUIDANCE_KEY[c.key], "values": dict(c.values)}
-            for c in checks if not c.passed]
+    return [{"key": key, "values": dict(c.values)}
+            for c in checks
+            if not c.passed
+            for key in (_GUIDANCE_KEY.get(c.key),) if key is not None]
 
 
 def parse_number(text):
@@ -272,9 +275,14 @@ def _size_stage(Zc, D_max, R=None, e=None, Rr=None, t_rim=None,
     base = auto_size(Zc, D_max)
     t_rim = base["t_rim"] if t_rim is None else t_rim
     R = (D_max / 2.0 - t_rim) / 1.08 if R is None else R
-    Rr = 0.08 * R if Rr is None else Rr
     Zp = Zc + 1
     e = max(1.0, 1.25 * R / Zp) if e is None else e
+    if Rr is None:
+        # physical caps: adjacent rollers and flank undercut; neither binds
+        # below Zc ~ 35, where the plain 0.08*R rule already sits clear.
+        Rr = min(0.08 * R,
+                 0.9 * R * math.sin(math.pi / Zp),
+                 0.9 * min_curvature_radius_body_side(R, e, Zp))
     Z_out = base["Z_out"] if Z_out is None else Z_out
     r_pin = max(2.0, 0.10 * R) if r_pin is None else r_pin
     Rd = 0.62 * (R - e) if Rd is None else Rd
@@ -336,4 +344,6 @@ def kinematics_line(design, language="es"):
     """Plain-words roles: who drives, who is driven, what the output does."""
     if design.kind == "cycloid":
         return i18n.t("kinematics_cycloid", language, ratio=design.i_real)
+    if design.kind == "rv":
+        return i18n.t("kinematics_rv", language, ratio=design.i_real)
     return ""

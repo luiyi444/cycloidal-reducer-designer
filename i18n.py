@@ -53,6 +53,14 @@ STRINGS = {
         "kinematics_cycloid": "Eccentric drives, disc driven, ring fixed - "
                               "the output turns {ratio:.1f}x slower and "
                               "opposite to the input.",
+        "kinematics_rv": "Front planetary stage x cycloidal disc - total "
+                         "reduction {ratio:.1f}x, output opposite to the input.",
+        "check_front_ratio": "Front stage ratio i1",
+        "check_front_adjacency": "Front planet adjacency",
+        "check_front_envelope": "Front stage envelope",
+        "guidance_rv_infeasible": "No two-stage RV combination reaches "
+                                  "i = {i:.0f} inside D_max = {d_max:.1f} mm: "
+                                  "increase D_max or relax the tolerance.",
     },
     "es": {
         "app_title": "Calculadora de Reductores Cycloidales",
@@ -104,6 +112,16 @@ STRINGS = {
         "kinematics_cycloid": "Excéntrica motriz · disco conducido · anillo "
                               "fijo — la salida gira {ratio:.1f}× más lenta y "
                               "en sentido contrario.",
+        "kinematics_rv": "Etapa planetaria delantera × cicloidal — reducción "
+                         "total {ratio:.1f}×, salida en sentido contrario a "
+                         "la entrada.",
+        "check_front_ratio": "Relación de la etapa delantera i1",
+        "check_front_adjacency": "Adyacencia de planetarios delanteros",
+        "check_front_envelope": "Envolvente de la etapa delantera",
+        "guidance_rv_infeasible": "Ninguna combinación RV de dos etapas "
+                                  "alcanza i = {i:.0f} dentro de "
+                                  "D_max = {d_max:.1f} mm: aumenta D_max o "
+                                  "relaja la tolerancia.",
     },
 }
 
