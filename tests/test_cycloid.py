@@ -96,5 +96,54 @@ class TestChecks(unittest.TestCase):
         self.assertFalse(make_checks(i=25.5, tolerance_pct=0.5)["ratio"].passed)
 
 
+class TestSolveSingle(unittest.TestCase):
+    def test_reference_case(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        self.assertEqual((d.Zc, d.Zp), (25, 26))
+        self.assertAlmostEqual(d.R, 50.0, places=6)
+        self.assertAlmostEqual(d.Rr, 4.0, places=6)
+        self.assertAlmostEqual(d.e, 2.4038, places=3)
+        self.assertAlmostEqual(d.t_rim, 6.0, places=6)
+        self.assertAlmostEqual(d.D_ext, 120.0, places=6)
+        self.assertAlmostEqual(d.i_real, 25.0, places=9)
+        self.assertTrue(d.feasible)
+        self.assertEqual(len(d.profile), 720)
+
+    def test_alternatives_order(self):
+        alts = cycloid.solve_single(25.0, 120.0).alternatives
+        self.assertEqual([a["Zc"] for a in alts], [24, 26, 23])
+        self.assertAlmostEqual(alts[0]["dev_pct"], 4.0, places=6)
+        self.assertIsNone(alts[0]["failed"])
+        self.assertEqual(alts[2]["failed"], "ratio")
+
+    def test_infeasible_gives_guidance_not_crash(self):
+        d = cycloid.solve_single(25.0, 140.0, R=50.0, Rr=12.0)
+        self.assertFalse(d.feasible)
+        self.assertTrue(d.guidance)
+
+    def test_ratio_clamp_suggests_rv(self):
+        d = cycloid.solve_single(150.0, 120.0)
+        self.assertEqual(d.Zc, 87)
+        self.assertFalse(d.feasible)
+        self.assertTrue(any("rv" in g["key"] for g in d.guidance))
+
+    def test_decimal_comma(self):
+        self.assertEqual(cycloid.parse_number("2,5"), 2.5)
+        with self.assertRaises(ValueError):
+            cycloid.parse_number("abc")
+
+    def test_input_validation(self):
+        with self.assertRaises(ValueError):
+            cycloid.solve_single(0.0, 120.0)
+        with self.assertRaises(ValueError):
+            cycloid.solve_single(25.0, -5.0)
+
+    def test_kinematics_line_states_roles(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        line = cycloid.kinematics_line(d, "es")
+        self.assertIn("25", line)
+        self.assertIn("contrario", line)
+
+
 if __name__ == "__main__":
     unittest.main()

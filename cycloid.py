@@ -13,6 +13,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+import i18n
+
 
 def profile_working(R, e, Zp, Rr, n=720):
     """Manufactured cycloidal profile: inner boundary of the region swept
@@ -216,3 +218,122 @@ def guidance_for(checks, language="es"):
     """
     return [{"key": _GUIDANCE_KEY[c.key], "values": dict(c.values)}
             for c in checks if not c.passed]
+
+
+def parse_number(text):
+    """Parse a user-typed number accepting both '.' and ',' as decimal mark."""
+    return float(str(text).strip().replace(",", "."))
+
+
+@dataclass
+class Design:
+    kind: str
+    i: float
+    D_max: float
+    Zc: int
+    Zp: int
+    R: float
+    e: float
+    Rr: float
+    t_rim: float
+    D_ext: float
+    Z_out: int
+    Rd: float
+    r_pin: float
+    hole_r: float
+    i_real: float
+    dev_pct: float
+    profile: list
+    checks: list
+    feasible: bool
+    guidance: list
+    alternatives: list
+    front: object = None
+
+
+def auto_size(i, D_max):
+    """Auto-sizing rules for a single stage (Diseño section of the plan)."""
+    Zc = int(max(6, min(87, round(i))))
+    return {
+        "Zc": Zc,
+        "Zp": Zc + 1,
+        "t_rim": max(3.0, 0.05 * D_max),
+        "Z_out": max(6, min(12, Zc // 2)),
+    }
+
+
+def _size_stage(Zc, D_max, R=None, e=None, Rr=None, t_rim=None,
+                Z_out=None, r_pin=None, Rd=None):
+    """Diameters for a disc with Zc lobes inside D_max; None takes the rule.
+
+    Rr follows the (possibly overridden) R so a manual envelope change keeps
+    proportionally sized rollers.
+    """
+    base = auto_size(Zc, D_max)
+    t_rim = base["t_rim"] if t_rim is None else t_rim
+    R = (D_max / 2.0 - t_rim) / 1.08 if R is None else R
+    Rr = 0.08 * R if Rr is None else Rr
+    Zp = Zc + 1
+    e = max(1.0, 1.25 * R / Zp) if e is None else e
+    Z_out = base["Z_out"] if Z_out is None else Z_out
+    r_pin = max(2.0, 0.10 * R) if r_pin is None else r_pin
+    Rd = 0.62 * (R - e) if Rd is None else Rd
+    return {"Zc": Zc, "Zp": Zp, "R": R, "e": e, "Rr": Rr, "t_rim": t_rim,
+            "Z_out": Z_out, "Rd": Rd, "r_pin": r_pin, "hole_r": r_pin + e,
+            "D_ext": 2.0 * (R + Rr + t_rim)}
+
+
+def solve_single(i, D_max, *, R=None, e=None, Rr=None, t_rim=None,
+                 Z_out=None, r_pin=None, Rd=None, tolerance_pct=5.0,
+                 n_alt=3, language="es"):
+    """Solve one cycloidal stage: sizes, profile, checks, guidance, alts."""
+    if not (math.isfinite(i) and i > 0.0):
+        raise ValueError("i must be a finite number greater than zero")
+    if not (math.isfinite(D_max) and D_max > 0.0):
+        raise ValueError("D_max must be a finite number greater than zero")
+
+    best = auto_size(i, D_max)["Zc"]
+    size = _size_stage(best, D_max, R=R, e=e, Rr=Rr, t_rim=t_rim,
+                       Z_out=Z_out, r_pin=r_pin, Rd=Rd)
+    checks = check_design(size["Zc"], size["Zp"], size["R"], size["e"],
+                          size["Rr"], size["t_rim"], D_max, i,
+                          tolerance_pct, size["Z_out"], size["Rd"],
+                          size["r_pin"])
+    guidance = guidance_for(checks, language)
+    if round(i) > 87:
+        guidance = guidance + [{"key": "guidance_rv_suggestion",
+                                "values": {"i": i}}]
+    design = Design(
+        kind="cycloid", i=i, D_max=D_max, profile=None, checks=checks,
+        feasible=all(c.passed for c in checks), guidance=guidance,
+        alternatives=None, **size,
+        i_real=float(size["Zc"]),
+        dev_pct=abs(size["Zc"] - i) / i * 100.0,
+    )
+    design.profile = profile_working(size["R"], size["e"], size["Zp"],
+                                     size["Rr"], 720)
+
+    alternatives = []
+    for Zc in range(best - 3, best + 4):
+        if Zc < 6 or Zc > 87 or Zc == best:
+            continue
+        alt = _size_stage(Zc, D_max)
+        alt_checks = check_design(alt["Zc"], alt["Zp"], alt["R"], alt["e"],
+                                  alt["Rr"], alt["t_rim"], D_max, i,
+                                  tolerance_pct, alt["Z_out"], alt["Rd"],
+                                  alt["r_pin"])
+        failed = next((c.key for c in alt_checks if not c.passed), None)
+        alternatives.append({"Zc": Zc,
+                             "dev_pct": abs(Zc - i) / i * 100.0,
+                             "failed": failed})
+    alternatives.sort(key=lambda a: (a["dev_pct"], abs(a["Zc"] - best),
+                                     a["Zc"]))
+    design.alternatives = alternatives[:max(0, int(n_alt))]
+    return design
+
+
+def kinematics_line(design, language="es"):
+    """Plain-words roles: who drives, who is driven, what the output does."""
+    if design.kind == "cycloid":
+        return i18n.t("kinematics_cycloid", language, ratio=design.i_real)
+    return ""

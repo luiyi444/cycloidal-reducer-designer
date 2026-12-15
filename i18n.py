@@ -47,6 +47,12 @@ STRINGS = {
                                "disc: reduce Z_out, r_pin or Rd.",
         "guidance_output_clear": "Output pins collide with each other: "
                                  "reduce Z_out or r_pin.",
+        "guidance_rv_suggestion": "One stage cannot reach i = {i:.0f}: a "
+                                  "single disc tops out at Zc = 87. Use the "
+                                  "two-stage RV mode (planetary stage in front).",
+        "kinematics_cycloid": "Eccentric drives, disc driven, ring fixed - "
+                              "the output turns {ratio:.1f}x slower and "
+                              "opposite to the input.",
     },
     "es": {
         "app_title": "Calculadora de Reductores Cycloidales",
@@ -92,6 +98,12 @@ STRINGS = {
                                "del disco: reduce Z_out, r_pin o Rd.",
         "guidance_output_clear": "Los pines de salida chocan entre sí: "
                                  "reduce Z_out o r_pin.",
+        "guidance_rv_suggestion": "Una etapa no alcanza i = {i:.0f}: un solo "
+                                  "disco llega como máximo a Zc = 87. Usa el "
+                                  "modo RV de 2 etapas (etapa planetaria delante).",
+        "kinematics_cycloid": "Excéntrica motriz · disco conducido · anillo "
+                              "fijo — la salida gira {ratio:.1f}× más lenta y "
+                              "en sentido contrario.",
     },
 }
 
