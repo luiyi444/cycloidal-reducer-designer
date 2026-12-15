@@ -26,6 +26,9 @@ _HEADER = """' Cycloidal reducer disc - i = {i_real:.4f}, Zc = {zc} lobes.
 Dim tg = ThisApplication.TransientGeometry
 Dim docDef = ThisApplication.ActiveDocument.ComponentDefinition
 Dim sk = docDef.Sketches.Add(docDef.WorkPlanes.Item(3))
+' Inventor's internal length unit is the centimeter; every value below
+' is millimeters and MM converts it at draw time.
+Dim MM As Double = 0.1
 """
 
 
@@ -66,7 +69,8 @@ def _part_circle_lines(design, part, T_in, coupling_reserve):
             raise ValueError("unknown part: {}".format(part))
         coupling = out["coupling"]
     lines = ["Call sk.SketchCircles.AddByCenterRadius("
-             "tg.CreatePoint2d({:.6f}, {:.6f}), {:.6f})".format(x, y, r)
+             "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM), {:.6f} * MM)"
+             .format(x, y, r)
              for x, y, r in circles]
     comments = ["' Coupling: " + i18n.t(key, "en", **values)
                 for key, values in coupling]
@@ -93,34 +97,39 @@ def generate_inventor_snippet(design, part="disc", T_in=None,
         x2, y2 = pts[(i + 1) % len(pts)]
         lines.append(
             "Call sk.SketchLines.AddByTwoPoints("
-            "tg.CreatePoint2d({:.6f}, {:.6f}), "
-            "tg.CreatePoint2d({:.6f}, {:.6f}))".format(x1, y1, x2, y2))
+            "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM), "
+            "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM))".format(
+                x1, y1, x2, y2))
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
-                 "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
+                 "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
+                 " {:.6f} * MM)"
                  .format(design.R))
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
-                 "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
+                 "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
+                 " {:.6f} * MM)"
                  .format(design.D_max / 2.0))
     lines.append("' eccentric bearing bore in the disc")
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
-                 "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
+                 "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
+                 " {:.6f} * MM)"
                  .format(design.hole_r))
     lines.append("' rollers on the fixed ring")
     for j in range(design.Zp):
         a = 2.0 * math.pi * j / design.Zp
         lines.append(
             "Call sk.SketchCircles.AddByCenterRadius("
-            "tg.CreatePoint2d({:.6f}, {:.6f}), {:.6f})".format(
+            "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM), {:.6f} * MM)".format(
                 design.R * math.cos(a), design.R * math.sin(a),
                 design.Rr))
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
-                 "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
+                 "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
+                 " {:.6f} * MM)"
                  .format(design.Rd))
     for j in range(design.Z_out):
         a = 2.0 * math.pi * j / design.Z_out
         lines.append(
             "Call sk.SketchCircles.AddByCenterRadius("
-            "tg.CreatePoint2d({:.6f}, {:.6f}), {:.6f})".format(
+            "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM), {:.6f} * MM)".format(
                 design.Rd * math.cos(a), design.Rd * math.sin(a),
                 design.hole_r))
     return "\n".join(lines) + "\n"

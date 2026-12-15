@@ -25,6 +25,8 @@ _TEMPLATE = """import adsk.core, adsk.fusion, traceback
 
 # Cycloidal reducer disc - i = {i_real:.4f}, Zc = {zc} lobes.
 # Millimeters, Y up. Profile spline is open; close it in CAD to extrude.
+# Fusion's API measures in centimeters: MM converts the mm values below.
+MM = 0.1
 PROFILE = [
     {profile},
 ]
@@ -50,18 +52,20 @@ def run(context):
         curves = sketch.sketchCurves
         points = adsk.core.ObjectCollection.create()
         for x, y in PROFILE:
-            points.add(adsk.core.Point3D.create(x, y, 0.0))
+            points.add(adsk.core.Point3D.create(x * MM, y * MM, 0.0))
         curves.sketchFittedSplines.add(points)
         center = adsk.core.Point3D.create(0.0, 0.0, 0.0)
         circles = curves.sketchCircles
-        circles.addByCenterRadius(center, PITCH_R)
-        circles.addByCenterRadius(center, ENVELOPE_R)
-        circles.addByCenterRadius(center, OUTPUT_R)
-        circles.addByCenterRadius(center, BORE_R)
+        circles.addByCenterRadius(center, PITCH_R * MM)
+        circles.addByCenterRadius(center, ENVELOPE_R * MM)
+        circles.addByCenterRadius(center, OUTPUT_R * MM)
+        circles.addByCenterRadius(center, BORE_R * MM)
         for x, y, r in PIN_HOLES:
-            circles.addByCenterRadius(adsk.core.Point3D.create(x, y, 0.0), r)
+            circles.addByCenterRadius(
+                adsk.core.Point3D.create(x * MM, y * MM, 0.0), r * MM)
         for x, y, r in ROLLERS:
-            circles.addByCenterRadius(adsk.core.Point3D.create(x, y, 0.0), r)
+            circles.addByCenterRadius(
+                adsk.core.Point3D.create(x * MM, y * MM, 0.0), r * MM)
     except:
         if ui:
             ui.messageBox('Script failed: ' + traceback.format_exc())
@@ -74,6 +78,8 @@ _PART_TEMPLATE = """import adsk.core, adsk.fusion, traceback
 # Millimeters, Y up. Front view of this transmission part; the coupling
 # table below states every matching dimension.
 {coupling}
+# Fusion's API measures in centimeters: MM converts the mm values below.
+MM = 0.1
 CIRCLES = [
 {circles}
 ]
@@ -145,7 +151,8 @@ def generate_fusion_script(design, part="disc", T_in=None,
                          for x, y, r in circles)
         calls = "\n".join(
             "        circles.addByCenterRadius("
-            "adsk.core.Point3D.create({:.6f}, {:.6f}, 0.0), {:.6f})"
+            "adsk.core.Point3D.create({:.6f} * MM, {:.6f} * MM, 0.0),"
+            " {:.6f} * MM)"
             .format(x, y, r) for x, y, r in circles)
         coupling = "\n".join("# Coupling: " + i18n.t(key, "en", **values)
                              for key, values in coupling_rows) + "\n"

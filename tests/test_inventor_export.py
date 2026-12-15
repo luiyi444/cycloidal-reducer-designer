@@ -24,8 +24,8 @@ class TestInventorSnippet(unittest.TestCase):
         # Zp rodillos de radio Rr sobre el circulo de paso, como la capa
         # PINS del DXF y como el esquema de la interfaz
         self.assertEqual(
-            text.count("), {:.6f})".format(design.Rr)), design.Zp)
-        first = "tg.CreatePoint2d({:.6f}, 0.000000), {:.6f})".format(
+            text.count("), {:.6f} * MM)".format(design.Rr)), design.Zp)
+        first = "tg.CreatePoint2d({:.6f} * MM, 0.000000 * MM), {:.6f} * MM)".format(
             design.R, design.Rr)
         self.assertIn(first, text)   # primer rodillo en (R, 0)
 
@@ -56,7 +56,8 @@ class TestInventorSnippet(unittest.TestCase):
     def test_disc_snippet_draws_bearing_bore(self):
         d = cycloid.solve_single(25.0, 120.0)
         text = inventor_export.generate_inventor_snippet(d)
-        bore = "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})".format(d.hole_r)
+        bore = "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM), {:.6f} * MM)".format(
+            d.hole_r)
         self.assertIn(bore, text)
 
     def test_pin_plate_snippet(self):
@@ -65,6 +66,31 @@ class TestInventorSnippet(unittest.TestCase):
         self.assertNotIn("AddByTwoPoints", text)
         self.assertIn("Coupling", text)
         self.assertEqual(text.count("AddByCenterRadius"), 2 + d.Zp)
+
+    def test_disc_snippet_converts_mm_to_inventor_cm(self):
+        # Inventor's internal length unit is the centimeter: the snippet
+        # must convert the millimeter literals at draw time, or every
+        # sketch comes out ten times too big (regression: journal dia
+        # 118.1 instead of 11.81).
+        d = cycloid.solve_single(25.0, 120.0)
+        text = inventor_export.generate_inventor_snippet(d)
+        self.assertIn("Dim MM As Double = 0.1", text)
+        x0, y0 = d.profile[0]
+        self.assertIn(
+            "CreatePoint2d({:.6f} * MM, {:.6f} * MM)".format(x0, y0), text)
+        self.assertIn("{:.6f} * MM)".format(d.R), text)   # pitch radius
+        # no raw-mm draw call survives
+        self.assertNotIn(
+            "CreatePoint2d({:.6f}, {:.6f})".format(x0, y0), text)
+
+    def test_part_snippet_converts_mm_to_inventor_cm(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        shaft = parts.build_parts(d, 10.0)["shaft"]
+        text = inventor_export.generate_inventor_snippet(
+            d, part="shaft", T_in=10.0)
+        self.assertIn("Dim MM As Double = 0.1", text)
+        self.assertIn("{:.6f} * MM".format(shaft["offset"]), text)
+        self.assertIn("{:.6f} * MM".format(shaft["d_ecc"] / 2.0), text)
 
 
 if __name__ == "__main__":

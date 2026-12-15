@@ -92,6 +92,12 @@ All three subsample the profile to at most 400 points — visually
 identical to the 720-point preview, light enough to keep CAD sketches
 fast. The export always reflects the design currently on screen.
 
+Units: the DXF is millimeters (`$INSUNITS = 4`). The Fusion and
+Inventor APIs measure internally in centimeters, so their scripts embed
+the same millimeter values you see everywhere else and convert them as
+they draw (`MM = 0.1`) — every sketch lands at true scale, with the
+diameters the README and the coupling table state.
+
 ## Transmission parts
 
 A cycloidal reducer is more than its disc. With an input torque given

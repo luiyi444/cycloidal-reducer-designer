@@ -60,6 +60,32 @@ class TestFusionScript(unittest.TestCase):
         self.assertEqual(text.count("addByCenterRadius"), 2 + d.Zp)
         self.assertIn("Coupling", text)
 
+    def test_disc_script_converts_mm_to_fusion_cm(self):
+        # Fusion's API measures in centimeters: the script must convert
+        # the millimeter literals at draw time, or every sketch comes
+        # out ten times too big (regression: journal dia 118.1 instead
+        # of 11.81).
+        d = cycloid.solve_single(25.0, 120.0)
+        text = fusion_export.generate_fusion_script(d)
+        compile(text, "disc.py", "exec")
+        self.assertIn("MM = 0.1", text)
+        self.assertIn("x * MM, y * MM", text)          # profile points
+        self.assertIn("PITCH_R * MM", text)            # construction circles
+        self.assertIn("r * MM", text)                  # hole/roller loops
+        self.assertNotIn("create(x, y, 0.0)", text)    # old raw-mm call
+
+    def test_part_script_converts_mm_to_fusion_cm(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        shaft = parts.build_parts(d, 10.0)["shaft"]
+        text = fusion_export.generate_fusion_script(
+            d, part="shaft", T_in=10.0)
+        compile(text, "shaft.py", "exec")
+        self.assertIn("MM = 0.1", text)
+        # journal circle: center offset and radius in cm at draw time
+        self.assertIn("{:.6f} * MM".format(shaft["offset"]), text)
+        self.assertIn("{:.6f} * MM".format(shaft["d_ecc"] / 2.0), text)
+        self.assertIn("{:.6f} * MM".format(shaft["d_in"] / 2.0), text)
+
 
 if __name__ == "__main__":
     unittest.main()
