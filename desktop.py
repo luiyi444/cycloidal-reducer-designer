@@ -57,9 +57,10 @@ class App(tk.Tk):
         self._build_body()
         self._relabel()
         self.recalculate()
+        self.geometry("1280x800")
         self.update_idletasks()
-        self.minsize(max(980, self.winfo_reqwidth()),
-                     max(640, self.winfo_reqheight()))
+        self.minsize(max(1100, self.winfo_reqwidth()),
+                     max(720, self.winfo_reqheight()))
 
     # ------------------------------------------------------------ construction
     def _build_header(self):

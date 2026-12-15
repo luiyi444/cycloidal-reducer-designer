@@ -59,6 +59,13 @@ class TestDesktop(unittest.TestCase):
         self.app.recalculate()
         self.assertEqual(self.app.current_design().kind, "rv")
 
+    def test_minsize_measured_not_clipped(self):
+        width, height = self.app.minsize()
+        self.assertGreaterEqual(width, 1100)
+        self.assertGreaterEqual(height, 720)
+        self.assertTrue(self.app.geometry().startswith("1280x800"),
+                        self.app.geometry())
+
     def test_header_pills_are_packed_not_pinned(self):
         self.assertEqual(self.app.lang_en.winfo_manager(), "pack")
 
