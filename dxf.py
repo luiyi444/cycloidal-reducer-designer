@@ -1,8 +1,115 @@
-"""DXF R12 ASCII writer for the cycloidal profile.
+"""DXF R12 ASCII export of a design, plus a minimal reader for the tests.
 
-Layers: PROFILE (closed polyline of the working profile), PITCH (disc
-pitch reference), PINS (ring pin circles), ENVELOPE (allowed outside
-diameter), OUTPUT (output pin circle and holes). Units mm. Importable as
-a sketch by Fusion 360 and Inventor. Includes a minimal reader used by
-the round-trip tests.
+Millimeters, Y up. The disc profile is a closed POLYLINE on PROFILE; the
+pitch circle, the ring rollers, the allowed envelope and the output pin
+ring are CIRCLE entities on their own layers so a CAD user can switch
+each group off independently.
 """
+from __future__ import annotations
+
+import math
+
+LAYERS = ("PROFILE", "PITCH", "PINS", "ENVELOPE", "OUTPUT")
+
+
+def _pairs(out, *code_value):
+    for i in range(0, len(code_value), 2):
+        out.append(str(code_value[i]))
+        out.append(code_value[i + 1])
+
+
+def _circle(out, layer, x, y, r):
+    _pairs(out, 0, "CIRCLE", 8, layer,
+           10, "%.6f" % x, 20, "%.6f" % y, 40, "%.6f" % r)
+
+
+def write_dxf(path, design):
+    """Write the design as DXF R12 ASCII (mm)."""
+    out = []
+    _pairs(out, 0, "SECTION", 2, "HEADER")
+    _pairs(out, 9, "$ACADVER", 1, "AC1009")
+    _pairs(out, 9, "$INSUNITS", 70, "4")
+    _pairs(out, 0, "ENDSEC")
+
+    _pairs(out, 0, "SECTION", 2, "TABLES")
+    _pairs(out, 0, "TABLE", 2, "LAYER", 70, str(len(LAYERS)))
+    for layer in LAYERS:
+        _pairs(out, 0, "LAYER", 2, layer, 70, "0", 62, "7", 6, "CONTINUOUS")
+    _pairs(out, 0, "ENDTAB", 0, "ENDSEC")
+
+    _pairs(out, 0, "SECTION", 2, "ENTITIES")
+
+    _pairs(out, 0, "POLYLINE", 8, "PROFILE", 66, "1", 70, "1")
+    for x, y in design.profile:
+        _pairs(out, 0, "VERTEX", 8, "PROFILE",
+               10, "%.6f" % x, 20, "%.6f" % y)
+    _pairs(out, 0, "SEQEND", 8, "PROFILE")
+
+    _circle(out, "PITCH", 0.0, 0.0, design.R)
+    for j in range(design.Zp):
+        a = 2.0 * math.pi * j / design.Zp
+        _circle(out, "PINS", design.R * math.cos(a), design.R * math.sin(a),
+                design.Rr)
+    _circle(out, "ENVELOPE", 0.0, 0.0, design.D_max / 2.0)
+    _circle(out, "OUTPUT", 0.0, 0.0, design.Rd)
+    for j in range(design.Z_out):
+        a = 2.0 * math.pi * j / design.Z_out
+        _circle(out, "OUTPUT", design.Rd * math.cos(a),
+                design.Rd * math.sin(a), design.hole_r)
+
+    _pairs(out, 0, "ENDSEC", 0, "EOF")
+    with open(path, "w", encoding="ascii", newline="\n") as fh:
+        fh.write("\n".join(out) + "\n")
+
+
+def read_dxf(path):
+    """Minimal code/value reader: layers, polylines and circles."""
+    with open(path, encoding="ascii") as fh:
+        lines = [ln.strip() for ln in fh.read().splitlines()]
+    pairs = [(int(lines[i]), lines[i + 1]) for i in range(0, len(lines) - 1, 2)]
+    layers, polylines, circles = [], {}, []
+    entity = None             # entity type seen after the last 0 code
+    layer = None
+    poly_pt = None            # vertex accumulator [x, y]
+    circle = None             # circle accumulator [layer, x, y, r]
+
+    def flush_circle():
+        if circle is not None and circle[0] is not None:
+            circles.append((circle[0], circle[1], circle[2], circle[3]))
+
+    for code, value in pairs:
+        if code == 0:
+            if entity == "VERTEX" and poly_pt is not None and layer:
+                polylines.setdefault(layer, []).append(poly_pt)
+            flush_circle()
+            circle = None
+            if value == "POLYLINE":
+                entity, layer, poly_pt = "POLYLINE", None, None
+            elif value == "VERTEX":
+                entity, poly_pt = "VERTEX", None
+            elif value == "CIRCLE":
+                entity, circle = "CIRCLE", [None, 0.0, 0.0, 0.0]
+            elif value == "LAYER":
+                entity, layer = "LAYER", None
+            else:
+                entity = value
+            continue
+        if entity == "LAYER" and code == 2 and value not in layers:
+            layers.append(value)
+        elif entity in ("POLYLINE", "VERTEX") and code == 8:
+            layer = value
+        elif entity == "VERTEX" and code in (10, 20):
+            if poly_pt is None:
+                poly_pt = [0.0, 0.0]
+            poly_pt[0 if code == 10 else 1] = float(value)
+        elif entity == "CIRCLE" and circle is not None:
+            if code == 8:
+                circle[0] = value
+            elif code == 10:
+                circle[1] = float(value)
+            elif code == 20:
+                circle[2] = float(value)
+            elif code == 40:
+                circle[3] = float(value)
+    flush_circle()
+    return {"layers": layers, "polylines": polylines, "circles": circles}
