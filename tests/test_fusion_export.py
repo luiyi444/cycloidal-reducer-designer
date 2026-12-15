@@ -16,6 +16,17 @@ class TestFusionScript(unittest.TestCase):
         self.assertIn(f"{x0:.6f}", text)
         self.assertIn(f"{y0:.6f}", text)
 
+    def test_script_draws_fixed_ring_rollers(self):
+        design = cycloid.solve_single(25.0, 120.0)
+        text = fusion_export.generate_fusion_script(design)
+        compile(text, "generated_fusion.py", "exec")     # sigue siendo valido
+        # lista ROLLERS con Zp rodillos de radio Rr, dibujada como la capa
+        # PINS del DXF y como el esquema de la interfaz
+        self.assertIn("ROLLERS = [", text)
+        self.assertEqual(
+            text.count(", {:.6f})".format(design.Rr)), design.Zp)
+        self.assertIn("for x, y, r in ROLLERS", text)
+
 
 if __name__ == "__main__":
     unittest.main()

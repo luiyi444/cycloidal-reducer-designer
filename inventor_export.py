@@ -6,7 +6,8 @@ users, into a self-declared procedure after re-adding VBA's object
 assignment rules. It chains the profile polygon with
 SketchLines.AddByTwoPoints over TransientGeometry.CreatePoint2d literals
 and adds the pitch, envelope, output and output-pin circles with
-SketchCircles.AddByCenterRadius.
+SketchCircles.AddByCenterRadius, plus the Zp roller circles riding the
+fixed ring (the DXF's PINS layer and the on-screen schematic).
 
 Same subsampling as the Fusion generator: at most 400 points, first point
 always kept, loop closed by joining the last point back to the first.
@@ -43,6 +44,14 @@ def generate_inventor_snippet(design):
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
                  "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
                  .format(design.D_max / 2.0))
+    lines.append("' rollers on the fixed ring")
+    for j in range(design.Zp):
+        a = 2.0 * math.pi * j / design.Zp
+        lines.append(
+            "Call sk.SketchCircles.AddByCenterRadius("
+            "tg.CreatePoint2d({:.6f}, {:.6f}), {:.6f})".format(
+                design.R * math.cos(a), design.R * math.sin(a),
+                design.Rr))
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
                  "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
                  .format(design.Rd))

@@ -33,6 +33,25 @@ CARD_TITLE_KEYS = {
     "rvguide": "rv_guide_title",
 }
 
+# single source of every schematic element color: the drawing and the
+# legend swatches read from here, so name and sample never drift apart
+SCHEMATIC_COLORS = {
+    "profile": "primary_strong",
+    "rollers": "border",
+    "envelope": "canvas_ink",
+    "output": "primary",
+    "pitch": "border",
+    "hatch": "canvas_ink",
+}
+
+# legend key -> (theme color key, sample style)
+LEGEND_SWATCHES = (
+    ("legend_profile", "profile", "line"),
+    ("legend_rollers", "rollers", "circle"),
+    ("legend_envelope", "envelope", "circle"),
+    ("legend_output", "output", "circle"),
+)
+
 
 def enable_dpi_awareness():
     """Per-monitor DPI awareness on Windows, before any window exists.
@@ -250,12 +269,33 @@ class App(tk.Tk):
         self.legend_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
         self.legend_frame.pack(fill="x", pady=(8, 0))
         self.legend_labels = []
-        for key in ("legend_profile", "legend_rollers", "legend_envelope",
-                    "legend_output"):
-            lbl = tk.Label(self.legend_frame, bg=theme.COLORS["surface"],
+        self.legend_swatches = []
+        for key, color_key, style in LEGEND_SWATCHES:
+            color = theme.COLORS[SCHEMATIC_COLORS[color_key]]
+            row = tk.Frame(self.legend_frame, bg=theme.COLORS["surface"])
+            row.pack(fill="x")
+            # small sample of the element, same color and style as the
+            # drawing, so the legend name is identifiable at a glance
+            swatch = tk.Canvas(row, width=34, height=12,
+                               bg=theme.COLORS["surface"],
+                               highlightthickness=0)
+            swatch.pack(side="left")
+            if style == "line":
+                swatch.create_line(2, 6, 32, 6, fill=color, width=3,
+                                   tag="sample")
+            elif color_key == "envelope":
+                swatch.create_oval(4, 1, 30, 11, outline=color, width=1,
+                                   dash=(3, 2), tag="sample")
+            else:
+                swatch.create_oval(10, 1, 24, 11, outline=color, width=1,
+                                   tag="sample")
+            swatch._legend_key = key
+            swatch._legend_color = color
+            self.legend_swatches.append(swatch)
+            lbl = tk.Label(row, bg=theme.COLORS["surface"],
                            fg=theme.COLORS["text"], anchor="w",
                            font=theme.serif(9))
-            lbl.pack(anchor="w")
+            lbl.pack(side="left", padx=(6, 0))
             self.legend_labels.append(lbl)
 
     def _build_results(self, inner):
@@ -528,7 +568,8 @@ class App(tk.Tk):
             pr = r * scale
             return c.create_oval(px - pr, py - pr, px + pr, py + pr, **kw)
 
-        circle(0, 0, design.D_max / 2.0, outline=theme.COLORS["canvas_ink"],
+        circle(0, 0, design.D_max / 2.0,
+               outline=theme.COLORS[SCHEMATIC_COLORS["envelope"]],
                width=1, tag="envelope")
         for k in range(72):                      # ground hatch: fixed ring
             a = 2.0 * math.pi * k / 72.0
@@ -537,27 +578,31 @@ class App(tk.Tk):
             x2, y2 = xy((design.D_max / 2.0 + 4.0 / scale) * math.cos(a + 0.05),
                         (design.D_max / 2.0 + 4.0 / scale) * math.sin(a + 0.05))
             c.create_line(x1, y1, x2, y2,
-                          fill=theme.COLORS["canvas_ink"], tag="hatch")
-        circle(0, 0, design.R, outline=theme.COLORS["border"],
+                          fill=theme.COLORS[SCHEMATIC_COLORS["hatch"]], tag="hatch")
+        circle(0, 0, design.R,
+               outline=theme.COLORS[SCHEMATIC_COLORS["pitch"]],
                dash=(4, 3), tag="pitch")
         for j in range(design.Zp):
             a = 2.0 * math.pi * j / design.Zp
             circle(design.R * math.cos(a), design.R * math.sin(a),
-                   design.Rr, outline=theme.COLORS["border"], width=1,
+                   design.Rr, outline=theme.COLORS[SCHEMATIC_COLORS["rollers"]],
+                   width=1,
                    tag="rollers")
         profile = design.profile
         for k in range(len(profile)):
             x1, y1 = xy(*profile[k])
             x2, y2 = xy(*profile[(k + 1) % len(profile)])
             c.create_line(x1, y1, x2, y2,
-                          fill=theme.COLORS["primary_strong"], width=2,
+                          fill=theme.COLORS[SCHEMATIC_COLORS["profile"]], width=2,
                           tag="profile")
         for j in range(design.Z_out):
             a = 2.0 * math.pi * j / design.Z_out
             circle(design.Rd * math.cos(a), design.Rd * math.sin(a),
-                   design.hole_r, outline=theme.COLORS["primary"], width=1,
+                   design.hole_r, outline=theme.COLORS[SCHEMATIC_COLORS["output"]],
+                   width=1,
                    tag="output")
-        circle(0, 0, design.hole_r, outline=theme.COLORS["primary"],
+        circle(0, 0, design.hole_r,
+               outline=theme.COLORS[SCHEMATIC_COLORS["output"]],
                width=1, tag="output")
 
     # ------------------------------------------------------------ exports

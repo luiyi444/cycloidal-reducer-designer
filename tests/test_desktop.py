@@ -88,6 +88,24 @@ class TestDesktop(unittest.TestCase):
     def test_schematic_draws_grid_paper(self):
         self.assertGreater(len(self.app.schematic.find_withtag("gridpaper")), 100)
 
+    def test_legend_swatch_colors_match_schematic(self):
+        mapping = [
+            ("legend_profile", theme.COLORS["primary_strong"]),
+            ("legend_rollers", theme.COLORS["border"]),
+            ("legend_envelope", theme.COLORS["canvas_ink"]),
+            ("legend_output", theme.COLORS["primary"]),
+        ]
+        self.assertEqual(len(self.app.legend_swatches), len(mapping))
+        for sw, (key, color) in zip(self.app.legend_swatches, mapping):
+            self.assertEqual(sw._legend_key, key)
+            self.assertEqual(sw._legend_color, color)
+            items = sw.find_withtag("sample")
+            self.assertTrue(items)
+            if sw.type(items[0]) == "line":
+                self.assertEqual(sw.itemcget(items[0], "fill"), color)
+            else:
+                self.assertEqual(sw.itemcget(items[0], "outline"), color)
+
     def test_guidance_wraps_within_column(self):
         # i=4 en 120 mm produce guidance (ratio y output_fit): debe envolverse
         self.app.ratio_entry.delete(0, "end")

@@ -4,9 +4,11 @@ generate_fusion_script(design) returns a complete Fusion 360 API script
 (Python 3, the Scripts and Add-Ins editor runs it verbatim). The disc
 profile is embedded as coordinate literals and drawn as one fitted
 spline; the pitch, envelope and output circles travel on the same sketch
-as construction references. The spline is left open on purpose - Fusion
-fits a closed loop poorly through hundreds of points, so the profile
-ships open and the user closes it in CAD (or extrudes the DXF path).
+as construction references, plus the Zp roller circles on the fixed ring
+(the DXF's PINS layer) and the output pin holes. The spline is left open
+on purpose - Fusion fits a closed loop poorly through hundreds of
+points, so the profile ships open and the user closes it in CAD (or
+extrudes the DXF path).
 
 The point list is subsampled to at most 400 points to keep the generated
 script light; the first point always survives so the test anchor and the
@@ -29,6 +31,9 @@ OUTPUT_R = {output_r:.6f}
 PIN_HOLES = [
     {holes},
 ]
+ROLLERS = [
+    {rollers},
+]
 
 
 def run(context):
@@ -50,6 +55,8 @@ def run(context):
         circles.addByCenterRadius(center, OUTPUT_R)
         for x, y, r in PIN_HOLES:
             circles.addByCenterRadius(adsk.core.Point3D.create(x, y, 0.0), r)
+        for x, y, r in ROLLERS:
+            circles.addByCenterRadius(adsk.core.Point3D.create(x, y, 0.0), r)
     except:
         if ui:
             ui.messageBox('Script failed: ' + traceback.format_exc())
@@ -67,7 +74,13 @@ def generate_fusion_script(design):
             design.Rd * math.sin(2.0 * math.pi * j / design.Z_out),
             design.hole_r)
         for j in range(design.Z_out))
-    return _TEMPLATE.format(profile=profile, holes=holes,
+    rollers = ",\n    ".join(
+        "({:.6f}, {:.6f}, {:.6f})".format(
+            design.R * math.cos(2.0 * math.pi * j / design.Zp),
+            design.R * math.sin(2.0 * math.pi * j / design.Zp),
+            design.Rr)
+        for j in range(design.Zp))
+    return _TEMPLATE.format(profile=profile, holes=holes, rollers=rollers,
                             i_real=design.i_real, zc=design.Zc,
                             pitch_r=design.R, envelope_r=design.D_max / 2.0,
                             output_r=design.Rd)
