@@ -15,6 +15,7 @@ import tkinter as tk
 from tkinter import filedialog
 
 import cycloid
+import diagrams
 import dxf
 import fusion_export
 import i18n
@@ -295,12 +296,58 @@ class App(tk.Tk):
         self.part_var.set(value)
         self.part_display_var.set(i18n.t("part_" + value, self._lang))
 
+    # the schematic card hosts the top view and the annotated part
+    # diagrams; the legend belongs to the top view only
+    _DIAGRAM_VALUES = ("top", "disc", "ring", "carrier", "pinplate",
+                       "shaft", "assembly")
+
+    @staticmethod
+    def _diagram_key(value):
+        if value == "top":
+            return "diagram_view_top"
+        if value == "assembly":
+            return "part_assembly"
+        return "part_" + value
+
+    def _rebuild_diagram_menu(self):
+        menu = tk.Menu(self.diagram_button, tearoff=0,
+                       bg=theme.COLORS["surface"],
+                       fg=theme.COLORS["text"],
+                       activebackground=theme.COLORS["primary"],
+                       activeforeground=theme.COLORS["surface"],
+                       font=theme.serif(10))
+        for value in self._DIAGRAM_VALUES:
+            menu.add_command(
+                label=i18n.t(self._diagram_key(value), self._lang),
+                command=lambda v=value: self._set_diagram(v))
+        self.diagram_button.config(menu=menu)
+
+    def _set_diagram(self, value):
+        self.diagram_var.set(value)
+        self.diagram_display_var.set(
+            i18n.t(self._diagram_key(value), self._lang))
+        if getattr(self, "_design", None) is not None:
+            self._draw_schematic(self._design)
+
     def _build_schematic(self, inner):
         self.schematic = tk.Canvas(inner, width=CANVAS, height=CANVAS,
                                    bg=theme.COLORS["surface"],
                                    highlightthickness=2,
                                    highlightbackground=theme.COLORS["border"])
         self.schematic.pack(fill="x")
+        # view selector: top view or one annotated part diagram
+        self.diagram_var = tk.StringVar(value="top")
+        self.diagram_display_var = tk.StringVar(
+            value=i18n.t("diagram_view_top", self._lang))
+        self.diagram_button = tk.Menubutton(
+            inner, textvariable=self.diagram_display_var, relief="raised",
+            bd=2, bg=theme.COLORS["primary_soft"],
+            activebackground=theme.COLORS["primary"],
+            fg=theme.COLORS["text"],
+            activeforeground=theme.COLORS["surface"],
+            font=theme.serif(10, "bold"))
+        self._rebuild_diagram_menu()
+        self.diagram_button.pack(fill="x", pady=(8, 0))
         self.legend_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
         self.legend_frame.pack(fill="x", pady=(8, 0))
         self.legend_labels = []
@@ -439,6 +486,9 @@ class App(tk.Tk):
         self.part_display_var.set(
             i18n.t("part_" + self.part_var.get(), self._lang))
         self._rebuild_part_menu()
+        self.diagram_display_var.set(
+            i18n.t(self._diagram_key(self.diagram_var.get()), self._lang))
+        self._rebuild_diagram_menu()
         self.btn_dxf.config(text=i18n.t("export_dxf", self._lang))
         self.btn_fusion.config(text=i18n.t("export_fusion", self._lang))
         self.btn_inventor.config(text=i18n.t("export_inventor", self._lang))
@@ -650,6 +700,15 @@ class App(tk.Tk):
             self._wrap_labels.append(sentence)
 
     def _draw_schematic(self, design):
+        if self.diagram_var.get() != "top":
+            self.legend_frame.pack_forget()
+            diagrams.draw_part(self.schematic, design, self._parts,
+                               self.diagram_var.get(), self._lang)
+            return
+        self.legend_frame.pack(fill="x", pady=(8, 0))
+        self._draw_top_view(design)
+
+    def _draw_top_view(self, design):
         c = self.schematic
         c.delete("all")
         # millimeter grid paper under the drawing

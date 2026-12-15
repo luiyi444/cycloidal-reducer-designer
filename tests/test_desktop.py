@@ -256,5 +256,35 @@ class TestPartsUI(unittest.TestCase):
         self.assertTrue(any("Fixed ring" in r for r in rows))
 
 
+    def _canvas_text(self):
+        chunks = []
+        for item in self.app.schematic.find_withtag("all"):
+            if self.app.schematic.type(item) == "text":
+                chunks.append(self.app.schematic.itemcget(item, "text"))
+        return " ".join(chunks)
+
+    def test_diagram_selector_draws_disc_with_live_values(self):
+        self.app._set_diagram("disc")
+        bore = 2 * self.app.current_design().hole_r
+        self.assertIn("{:.2f}".format(bore), self._canvas_text())
+        # the top-view legend only belongs to the top view
+        self.assertEqual(self.app.legend_frame.winfo_manager(), "")
+        self.app._set_diagram("top")
+        self.assertEqual(self.app.legend_frame.winfo_manager(), "pack")
+
+    def test_diagram_shaft_without_torque_shows_guidance(self):
+        self.app._set_diagram("shaft")
+        self.assertIn("par de entrada", self._canvas_text())
+
+    def test_diagram_view_survives_language_switch(self):
+        self.app._set_diagram("ring")
+        self.app.set_language("en")
+        self.assertIn("Fixed ring",
+                      self.app.diagram_display_var.get())
+        self.assertIn("{:.2f}".format(
+            2 * self.app.current_design().R
+            + 2 * self.app.current_design().Rr), self._canvas_text())
+
+
 if __name__ == "__main__":
     unittest.main()

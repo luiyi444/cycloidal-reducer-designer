@@ -100,6 +100,37 @@ STRINGS = {
                             "offset {e:.2f} mm",
         "coupling_stub": "Input stub for your coupling: {d:.2f} mm dia, "
                          "reserved length {l:.2f} mm",
+        "diagram_view_top": "Top view",
+        "part_assembly": "Assembly section",
+        "diagram_disc_profile": "PROFILE - extrude; max dia {d:.2f} mm",
+        "diagram_disc_output": "OUTPUT - cut {z} holes r {r:.2f} at "
+                               "Rd {pcd:.2f} mm",
+        "diagram_disc_bore": "BORE - cut dia {d:.2f} mm for the eccentric "
+                             "bearing",
+        "diagram_disc_refs": "PITCH / ENVELOPE / ROLLERS - references only",
+        "diagram_ring_annulus": "RING - extrude annulus: bore dia "
+                                "{inner:.2f}, outside {outer:.2f} mm",
+        "diagram_ring_pins": "RINGPINS - {z} roller pins r {r:.2f} at "
+                             "R {pcd:.2f} mm",
+        "diagram_ring_note": "roller chamber: the disc sweep stays inside "
+                             "the bore",
+        "diagram_carrier_plate": "CARRIER - extrude plate dia {d:.2f} mm",
+        "diagram_carrier_pins": "CARRIERPINS - {z} pins r {r:.2f} at "
+                                "Rd {pcd:.2f} mm (pins, not holes)",
+        "diagram_carrier_hub": "hub bore - cut radius {r:.2f} mm",
+        "diagram_pinplate_plate": "PINPLATE - extrude plate dia {d:.2f} mm",
+        "diagram_pinplate_pins": "PINPLATEPINS - {z} pins r {r:.2f} at "
+                                 "R {pcd:.2f} mm",
+        "diagram_pinplate_bore": "PINPLATE - cut bore dia {d:.2f} mm "
+                                 "(disc bore + e clearance)",
+        "diagram_journal": "JOURNAL - dia {d:.2f} mm at e = {e:.2f}",
+        "diagram_stub": "SHAFT - dia {d:.2f} mm, l {l:.2f} mm (your coupling)",
+        "diagram_bearing_ref": "BEARING - disc bore dia {d:.2f} mm "
+                               "(reference)",
+        "diagram_shaft_side": "Side view: journal l {le:.2f} mm + stub "
+                              "l {lc:.2f} mm",
+        "diagram_assembly_note": "Schematic section - plate widths are "
+                                 "your call",
         "field_torque": "Input torque T (N*m)",
         "field_reserve": "Coupling reserve (mm)",
         "check_bore_fit": "Eccentric bearing fits the disc bore",
@@ -246,6 +277,40 @@ STRINGS = {
                             "excentricidad {e:.2f} mm",
         "coupling_stub": "Fuste de entrada para tu acople: {d:.2f} mm de "
                          "diámetro, longitud reservada {l:.2f} mm",
+        "diagram_view_top": "Vista superior",
+        "part_assembly": "Conjunto en corte",
+        "diagram_disc_profile": "PROFILE - extruir; diámetro máx {d:.2f} mm",
+        "diagram_disc_output": "OUTPUT - cortar {z} agujeros r {r:.2f} en "
+                               "Rd {pcd:.2f} mm",
+        "diagram_disc_bore": "BORE - cortar diámetro {d:.2f} mm para el "
+                             "rodamiento excéntrico",
+        "diagram_disc_refs": "PITCH / ENVELOPE / ROLLERS - solo referencia",
+        "diagram_ring_annulus": "RING - extruir anillo: interior diámetro "
+                                "{inner:.2f}, exterior {outer:.2f} mm",
+        "diagram_ring_pins": "RINGPINS - {z} pines de rodillos r {r:.2f} en "
+                             "R {pcd:.2f} mm",
+        "diagram_ring_note": "cámara de rodillos: el barrido del disco queda "
+                             "dentro del taladro",
+        "diagram_carrier_plate": "CARRIER - extruir placa diámetro "
+                                 "{d:.2f} mm",
+        "diagram_carrier_pins": "CARRIERPINS - {z} pines r {r:.2f} en "
+                                "Rd {pcd:.2f} mm (pines, no agujeros)",
+        "diagram_carrier_hub": "taladro del cubo - cortar radio {r:.2f} mm",
+        "diagram_pinplate_plate": "PINPLATE - extruir placa diámetro "
+                                  "{d:.2f} mm",
+        "diagram_pinplate_pins": "PINPLATEPINS - {z} pines r {r:.2f} en "
+                                 "R {pcd:.2f} mm",
+        "diagram_pinplate_bore": "PINPLATE - cortar taladro diámetro "
+                                 "{d:.2f} mm (taladro del disco + holgura e)",
+        "diagram_journal": "JOURNAL - diámetro {d:.2f} mm en e = {e:.2f}",
+        "diagram_stub": "SHAFT - diámetro {d:.2f} mm, l {l:.2f} mm "
+                        "(tu acople)",
+        "diagram_bearing_ref": "BEARING - taladro del disco diámetro "
+                               "{d:.2f} mm (referencia)",
+        "diagram_shaft_side": "Vista lateral: muñón l {le:.2f} mm + fuste "
+                              "l {lc:.2f} mm",
+        "diagram_assembly_note": "Corte esquemático - los anchos de placa "
+                                 "los decides tú",
         "field_torque": "Par de entrada T (N*m)",
         "field_reserve": "Reserva de acople (mm)",
         "check_bore_fit": "El rodamiento excéntrico cabe en el taladro del disco",

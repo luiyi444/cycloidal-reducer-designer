@@ -45,11 +45,25 @@ check for a PowerShell session.
 | Guidance | One concrete change per failed condition |
 | Alternatives | Nearby lobe counts, closest ratio first, with what each one fails |
 | Schematic | Disc profile, rollers on the hatched fixed ring, pitch, output pins |
+| Part diagrams | Selector under the schematic: every transmission part drawn with callouts and its live values |
 | Exports | DXF R12 sketch, Fusion 360 script, Inventor iLogic snippet |
 
 Everything recalculates as you type; the decimal comma is accepted in
 every numeric field ("2,5" = 2.5). The EN/ES pill in the header switches
 the window without losing what you typed.
+
+### Part diagrams, one selector away
+
+Under the schematic a selector offers the top view plus six annotated
+diagrams: cycloid disc, fixed ring, output carrier, roller pin plate,
+eccentric input shaft and the whole drive in side section. Each one
+names its elements with leader-line callouts that carry the numbers of
+the transmission currently on screen — the same layer names the DXF
+uses (PROFILE, OUTPUT, BORE, RING, CARRIERPINS, JOURNAL…), in the same
+color as the element they point at, so every figure in the parts panel
+can be located on the shape. The shaft and assembly diagrams need the
+input torque; without it they answer with the same guidance as the
+parts panel.
 
 ## Using the exports
 
