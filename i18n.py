@@ -72,6 +72,47 @@ STRINGS = {
         "check_output_clear": "Output pins do not collide",
         "check_pass": "PASS",
         "check_fail": "FAIL",
+        "section_parts": "Transmission parts",
+        "part_disc": "Cycloid disc",
+        "part_ring": "Fixed ring",
+        "part_carrier": "Output carrier",
+        "part_shaft": "Eccentric input shaft",
+        "part_all": "All parts",
+        "parts_no_torque": "Enter the input torque (Advanced) to size "
+                           "the eccentric shaft; carrier and ring do not "
+                           "depend on it.",
+        "parts_shaft_line": "Eccentric shaft: shaft {d_in:.2f} mm, "
+                            "journal {d_ecc:.2f} mm, offset {e:.2f} mm, "
+                            "length {t:.1f} mm",
+        "parts_carrier_line": "Output carrier: plate {plate_r:.2f} mm, "
+                              "{z} pins of {pin_r:.2f} mm at {pcd:.2f} mm",
+        "parts_ring_line": "Fixed ring: bore {inner_r:.2f} mm, outside "
+                           "{outer_r:.2f} mm, {z} rollers of {pin_r:.2f} mm",
+        "parts_coupling_title": "Coupling table (user-designed coupling)",
+        "coupling_bore": "Disc bore: {d:.2f} mm dia (R {r:.2f})",
+        "coupling_bearing": "Eccentric bearing: ID {idd:.2f} mm, "
+                            "OD {od:.2f} mm, width {w:.2f} mm",
+        "coupling_journal": "Eccentric journal: {d:.2f} mm dia, "
+                            "offset {e:.2f} mm",
+        "coupling_stub": "Input stub for your coupling: {d:.2f} mm dia, "
+                         "reserved length {l:.2f} mm",
+        "field_torque": "Input torque T (N*m)",
+        "field_reserve": "Coupling reserve (mm)",
+        "check_bore_fit": "Eccentric bearing fits the disc bore",
+        "check_journal_covers": "Journal covers the input shaft minimum",
+        "check_journal_torsion": "Journal torsion under T_ecc",
+        "guidance_bore_fit": "The eccentric journal {d_ecc:.2f} mm plus its "
+                             "bearing does not fit the disc bore "
+                             "{d_bore:.2f} mm: lower the input torque or "
+                             "enlarge the design (bigger r_pin raises the "
+                             "bore).",
+        "guidance_journal_small": "The journal {d_ecc:.2f} mm is smaller "
+                                  "than the input shaft minimum "
+                                  "{d_in:.2f} mm: lower the input torque.",
+        "guidance_journal_torsion": "The journal works at {tau:.1f} MPa "
+                                    "shear, above the {tau_allow:.0f} MPa "
+                                    "allowable: enlarge the design or "
+                                    "lower the input torque.",
         "export_dxf": "Export DXF",
         "export_fusion": "Fusion 360 script",
         "export_inventor": "Inventor snippet",
@@ -171,6 +212,49 @@ STRINGS = {
         "check_output_clear": "Los pines de salida no chocan",
         "check_pass": "CUMPLE",
         "check_fail": "FALLA",
+        "section_parts": "Piezas",
+        "part_disc": "Disco cicloidal",
+        "part_ring": "Corona fija",
+        "part_carrier": "Portasalidas",
+        "part_shaft": "Eje excéntrico de entrada",
+        "part_all": "Todas las piezas",
+        "parts_no_torque": "Introduce el par de entrada (Avanzado) para "
+                           "dimensionar el eje excéntrico; el portasalidas "
+                           "y la corona no dependen de él.",
+        "parts_shaft_line": "Eje excéntrico: fuste {d_in:.2f} mm, muñón "
+                            "{d_ecc:.2f} mm, excentricidad {e:.2f} mm, "
+                            "longitud {t:.1f} mm",
+        "parts_carrier_line": "Portasalidas: placa {plate_r:.2f} mm, {z} "
+                              "pines de {pin_r:.2f} mm a {pcd:.2f} mm",
+        "parts_ring_line": "Corona fija: interior {inner_r:.2f} mm, "
+                           "exterior {outer_r:.2f} mm, {z} rodillos de "
+                           "{pin_r:.2f} mm",
+        "parts_coupling_title": "Tabla de acople (acople a diseño del usuario)",
+        "coupling_bore": "Taladro del disco: {d:.2f} mm de diámetro "
+                         "(R {r:.2f})",
+        "coupling_bearing": "Rodamiento excéntrico: interior {idd:.2f} mm, "
+                            "exterior {od:.2f} mm, ancho {w:.2f} mm",
+        "coupling_journal": "Muñón excéntrico: {d:.2f} mm de diámetro, "
+                            "excentricidad {e:.2f} mm",
+        "coupling_stub": "Fuste de entrada para tu acople: {d:.2f} mm de "
+                         "diámetro, longitud reservada {l:.2f} mm",
+        "field_torque": "Par de entrada T (N*m)",
+        "field_reserve": "Reserva de acople (mm)",
+        "check_bore_fit": "El rodamiento excéntrico cabe en el taladro del disco",
+        "check_journal_covers": "El muñón cubre el mínimo del fuste de entrada",
+        "check_journal_torsion": "Torsión del muñón bajo T_ecc",
+        "guidance_bore_fit": "El muñón excéntrico de {d_ecc:.2f} mm más su "
+                             "rodamiento no cabe en el taladro del disco de "
+                             "{d_bore:.2f} mm: baja el par de entrada o "
+                             "agranda el diseño (un r_pin mayor sube el "
+                             "taladro).",
+        "guidance_journal_small": "El muñón de {d_ecc:.2f} mm es menor que "
+                                  "el mínimo del fuste de entrada "
+                                  "{d_in:.2f} mm: baja el par de entrada.",
+        "guidance_journal_torsion": "El muñón trabaja a {tau:.1f} MPa de "
+                                    "cortante, por encima del admisible de "
+                                    "{tau_allow:.0f} MPa: agranda el diseño "
+                                    "o baja el par de entrada.",
         "export_dxf": "Exportar DXF",
         "export_fusion": "Script de Fusion 360",
         "export_inventor": "Snippet de Inventor",
