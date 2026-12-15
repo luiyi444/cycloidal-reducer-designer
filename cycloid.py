@@ -11,6 +11,7 @@ Implemented task by task in the working plan
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 
 def profile_working(R, e, Zp, Rr, n=720):
@@ -145,3 +146,73 @@ def profile_theoretical(R, e, Zp, n=720):
                     R * math.sin(tau) - e * math.sin(Zp * tau)))
     return pts
 
+
+CHECK_KEYS = ("ratio", "cusp", "undercut", "roller_overlap", "envelope",
+              "output_fit", "output_clear")
+
+
+@dataclass
+class CheckResult:
+    key: str
+    passed: bool
+    values: dict
+
+
+def check_design(Zc, Zp, R, e, Rr, t_rim, D_max, i, tolerance_pct,
+                 Z_out, Rd, r_pin, n=720):
+    """Every design condition, individually.
+
+    ratio: the real ratio is Zc exactly (ring fixed, eccentric input, disc
+    output); its deviation from the requested i must fit the tolerance.
+    cusp: e*Zp > R keeps the trochoid clear of cusps.
+    undercut: Rr below the tip-arc minimum curvature radius.
+    roller_overlap: free gap R*sin(pi/Zp) - Rr between adjacent rollers.
+    envelope: outside diameter 2*(R + Rr + t_rim) within D_max.
+    output_fit: the output pin ring fits inside the disc with clearance.
+    output_clear: adjacent output pins do not collide.
+    """
+    i_real = float(Zc)
+    dev_pct = abs(i_real - i) / i * 100.0 if i else float("inf")
+    rho_min = min_curvature_radius_body_side(R, e, Zp, n)
+    overlap_gap = R * math.sin(math.pi / Zp) - Rr
+    d_ext = 2.0 * (R + Rr + t_rim)
+    fit_need = Rd + r_pin + e
+    fit_room = R - e - Rr - 2.0
+    clear_have = 2.0 * Rd * math.sin(math.pi / Z_out)
+    clear_need = 2.0 * r_pin + 1.0
+    return [
+        CheckResult("ratio", dev_pct <= tolerance_pct,
+                    {"i_real": i_real, "i": i, "dev_pct": dev_pct,
+                     "tolerance_pct": tolerance_pct}),
+        CheckResult("cusp", e * Zp > R, {"ezp": e * Zp, "R": R}),
+        CheckResult("undercut", Rr < rho_min, {"rho": rho_min, "rr": Rr}),
+        CheckResult("roller_overlap", overlap_gap > 0.0,
+                    {"gap": overlap_gap, "rr": Rr}),
+        CheckResult("envelope", d_ext <= D_max,
+                    {"d_ext": d_ext, "d_max": D_max}),
+        CheckResult("output_fit", fit_need <= fit_room,
+                    {"needed": fit_need, "available": fit_room}),
+        CheckResult("output_clear", clear_have >= clear_need,
+                    {"gap": clear_have, "needed": clear_need}),
+    ]
+
+
+_GUIDANCE_KEY = {
+    "ratio": "guidance_ratio",
+    "cusp": "guidance_cusp",
+    "undercut": "guidance_undercut",
+    "roller_overlap": "guidance_overlap",
+    "envelope": "guidance_envelope",
+    "output_fit": "guidance_output_fit",
+    "output_clear": "guidance_output_clear",
+}
+
+
+def guidance_for(checks, language="es"):
+    """One concrete change per failed check, in check order.
+
+    Returns [{key, values}] where key names an i18n guidance_* sentence and
+    values are its placeholders; the caller formats with i18n.t.
+    """
+    return [{"key": _GUIDANCE_KEY[c.key], "values": dict(c.values)}
+            for c in checks if not c.passed]

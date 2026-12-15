@@ -31,6 +31,22 @@ STRINGS = {
         "legend_driven": "Driven",
         "legend_fixed": "Fixed",
         "legend_envelope": "Allowed envelope",
+        "guidance_undercut": "Reduce Rr below the minimum tip curvature "
+                             "radius, about {rho:.2f} mm (now Rr = {rr:.2f} mm).",
+        "guidance_envelope": "The outside diameter {d_ext:.1f} mm exceeds the "
+                             "{d_max:.1f} mm envelope: reduce R (and Rr) or allow "
+                             "a larger D_max.",
+        "guidance_overlap": "Rollers touch: the free gap is {gap:.2f} mm. "
+                            "Reduce Rr or allow a larger D_max for a bigger R.",
+        "guidance_ratio": "The real ratio deviates {dev_pct:.2f}% "
+                          "(i_real = {i_real:.4f}), above the {tolerance_pct:.2f}% "
+                          "tolerance: adjust i or relax the tolerance.",
+        "guidance_cusp": "e*Zp = {ezp:.2f} does not exceed R = {R:.2f}: the "
+                         "trochoid closes into cusps. Increase e or lower Zc.",
+        "guidance_output_fit": "The output pin ring does not fit inside the "
+                               "disc: reduce Z_out, r_pin or Rd.",
+        "guidance_output_clear": "Output pins collide with each other: "
+                                 "reduce Z_out or r_pin.",
     },
     "es": {
         "app_title": "Calculadora de Reductores Cycloidales",
@@ -57,6 +73,25 @@ STRINGS = {
         "legend_driven": "Conducido",
         "legend_fixed": "Fijo",
         "legend_envelope": "Envolvente permitida",
+        "guidance_undercut": "Reduce Rr por debajo del radio de curvatura "
+                             "mínimo en las puntas, unos {rho:.2f} mm "
+                             "(ahora Rr = {rr:.2f} mm).",
+        "guidance_envelope": "El diámetro exterior {d_ext:.1f} mm supera la "
+                             "envolvente de {d_max:.1f} mm: reduce R (y Rr) o "
+                             "permite un D_max mayor.",
+        "guidance_overlap": "Los rodillos se tocan: la holgura libre es de "
+                            "{gap:.2f} mm. Reduce Rr o permite un D_max mayor "
+                            "para un R mayor.",
+        "guidance_ratio": "La relación real se desvía un {dev_pct:.2f} % "
+                          "(i_real = {i_real:.4f}), por encima de la tolerancia "
+                          "del {tolerance_pct:.2f} %: ajusta i o relaja la "
+                          "tolerancia.",
+        "guidance_cusp": "e*Zp = {ezp:.2f} no supera R = {R:.2f}: la trocoide "
+                         "se cierra en puntas. Aumenta e o baja Zc.",
+        "guidance_output_fit": "La corona de pines de salida no cabe dentro "
+                               "del disco: reduce Z_out, r_pin o Rd.",
+        "guidance_output_clear": "Los pines de salida chocan entre sí: "
+                                 "reduce Z_out o r_pin.",
     },
 }
 

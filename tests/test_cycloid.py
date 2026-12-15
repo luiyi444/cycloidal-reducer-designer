@@ -63,5 +63,38 @@ class TestWorkingProfile(unittest.TestCase):
         self.assertLess(rho, 7.8)
 
 
+def make_checks(**kw):
+    args = dict(Zc=25, Zp=26, R=50.0, e=2.4038461538461537, Rr=4.0,
+                t_rim=6.0, D_max=120.0, i=25.0, tolerance_pct=5.0,
+                Z_out=12, Rd=29.51, r_pin=5.0)
+    args.update(kw)
+    return {c.key: c for c in cycloid.check_design(**args)}
+
+
+class TestChecks(unittest.TestCase):
+    def test_reference_all_pass(self):
+        checks = make_checks()
+        for key in cycloid.CHECK_KEYS:
+            self.assertTrue(checks[key].passed, key)
+
+    def test_cusp_strict(self):
+        self.assertFalse(make_checks(e=1.9)["cusp"].passed)   # e·Zp = 49.4 < 50
+
+    def test_undercut_with_huge_roller(self):
+        self.assertFalse(make_checks(Rr=12.0, D_max=140.0)["undercut"].passed)
+
+    def test_overlap_isolated(self):
+        c = make_checks(R=50.0, Rr=6.5, D_max=126.0)
+        self.assertFalse(c["roller_overlap"].passed)   # 6.5 > 6.027
+        self.assertTrue(c["undercut"].passed)          # 6.5 < 7.556
+        self.assertTrue(c["envelope"].passed)          # 125.0 ≤ 126
+
+    def test_envelope_isolated(self):
+        self.assertFalse(make_checks(R=55.0)["envelope"].passed)  # 130.0 > 120
+
+    def test_ratio_tolerance(self):
+        self.assertFalse(make_checks(i=25.5, tolerance_pct=0.5)["ratio"].passed)
+
+
 if __name__ == "__main__":
     unittest.main()
