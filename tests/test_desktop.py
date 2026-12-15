@@ -191,5 +191,54 @@ class TestDesktop(unittest.TestCase):
         self.assertIn("62", text)   # Zr
 
 
+class TestPartsUI(unittest.TestCase):
+    def setUp(self):
+        self.app = desktop.App()
+        self.app.withdraw()
+
+    def tearDown(self):
+        self.app.destroy()
+
+    def _parts_text(self):
+        return "\n".join(
+            w.cget("text") for w in self.app.parts_frame.winfo_children()
+            if isinstance(w, tk.Label))
+
+    def test_parts_section_with_torque(self):
+        self.app.torque_entry.insert(0, "50")
+        self.app.recalculate()
+        text = self._parts_text()
+        self.assertIn("7.4", text)      # taladro del disco en la tabla de acople
+        self.assertIn("Eje", text)      # pieza eje listada
+        labels = [w for w in self.app.guidance_frame.winfo_children()]
+        self.assertTrue(labels)         # guidance de parts si algo falla
+
+    def test_no_torque_shows_note_and_no_shaft(self):
+        self.app.recalculate()
+        text = self._parts_text()
+        self.assertNotIn("Eje", text.split("Corona")[0])  # portasalidas si, eje no
+        self.assertIn("Portasalidas", text)
+        self.assertIn("Corona", text)
+
+    def test_part_selector_changes_export_target(self):
+        self.assertEqual(self.app.part_var.get(), "disc")
+        self.app.part_var.set("shaft")
+        self.app.torque_entry.insert(0, "50")
+        self.app.recalculate()
+        path = os.path.join(tempfile.mkdtemp(), "s.txt")
+        self.app.export_inventor(path)
+        text = open(path, encoding="ascii").read()
+        self.assertIn("AddByCenterRadius", text)
+        self.assertNotIn("AddByTwoPoints", text)  # eje: sin spline del perfil
+
+    def test_parts_section_survives_language_switch(self):
+        self.app.torque_entry.insert(0, "50")
+        self.app.recalculate()
+        self.app.set_language("en")
+        rows = [w.cget("text") for w in self.app.parts_frame.winfo_children()]
+        self.assertEqual(len(rows), len(set(rows)))   # sin duplicados
+        self.assertTrue(any("Fixed ring" in r for r in rows))
+
+
 if __name__ == "__main__":
     unittest.main()

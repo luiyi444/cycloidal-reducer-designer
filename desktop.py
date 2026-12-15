@@ -18,6 +18,7 @@ import dxf
 import fusion_export
 import i18n
 import inventor_export
+import parts
 import rv
 import theme
 
@@ -241,10 +242,25 @@ class App(tk.Tk):
         self._field(inner, 10, "rpin")
         self._field(inner, 11, "tol").insert(0, "5")
         self._field(inner, 12, "nalt").insert(0, "3")
+        self._field(inner, 13, "torque")
+        self._field(inner, 14, "reserve")
 
         export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
-        export_frame.grid(row=13, column=0, columnspan=2,
+        export_frame.grid(row=15, column=0, columnspan=2,
                           sticky="we", pady=(14, 0))
+        self._PART_VALUES = ("disc", "ring", "carrier", "shaft", "all")
+        self.part_var = tk.StringVar(value="disc")
+        self.part_display_var = tk.StringVar(
+            value=i18n.t("part_disc", self._lang))
+        self.part_button = tk.Menubutton(
+            export_frame, textvariable=self.part_display_var, relief="raised",
+            bd=2, bg=theme.COLORS["primary_soft"],
+            activebackground=theme.COLORS["primary"],
+            fg=theme.COLORS["text"],
+            activeforeground=theme.COLORS["surface"],
+            font=theme.serif(10, "bold"))
+        self._rebuild_part_menu()
+        self.part_button.pack(fill="x", pady=(0, 3))
         self.btn_dxf = self._export_button(export_frame, self._ask_dxf)
         self.btn_fusion = self._export_button(export_frame, self._ask_fusion)
         self.btn_inventor = self._export_button(export_frame,
@@ -259,6 +275,23 @@ class App(tk.Tk):
                          fg=theme.COLORS["text"],
                          activeforeground=theme.COLORS["surface"],
                          font=theme.serif(10, "bold"))
+
+    def _rebuild_part_menu(self):
+        menu = tk.Menu(self.part_button, tearoff=0,
+                       bg=theme.COLORS["surface"],
+                       fg=theme.COLORS["text"],
+                       activebackground=theme.COLORS["primary"],
+                       activeforeground=theme.COLORS["surface"],
+                       font=theme.serif(10))
+        for value in self._PART_VALUES:
+            menu.add_command(
+                label=i18n.t("part_" + value, self._lang),
+                command=lambda v=value: self._set_part(v))
+        self.part_button.config(menu=menu)
+
+    def _set_part(self, value):
+        self.part_var.set(value)
+        self.part_display_var.set(i18n.t("part_" + value, self._lang))
 
     def _build_schematic(self, inner):
         self.schematic = tk.Canvas(inner, width=CANVAS, height=CANVAS,
@@ -321,6 +354,12 @@ class App(tk.Tk):
         self.alts_frame.pack(fill="x")
         self.front_table = tk.Frame(inner, bg=theme.COLORS["surface"])
         self.front_table.pack(fill="x")
+        self.parts_title = tk.Label(inner, bg=theme.COLORS["surface"],
+                                    fg=theme.COLORS["primary_strong"],
+                                    font=theme.serif(11, "bold"))
+        self.parts_title.pack(fill="x", pady=(10, 2))
+        self.parts_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
+        self.parts_frame.pack(fill="x")
 
     def _wraplength(self):
         """Wrap bound to the results column, never below the 340 px floor."""
@@ -387,12 +426,17 @@ class App(tk.Tk):
                 ("roller", "field_roller_r"), ("ecc", "field_ecc"),
                 ("rim", "field_rim"), ("zout", "field_z_out"),
                 ("rd", "field_rd"), ("rpin", "field_r_pin"),
-                ("tol", "field_tolerance"), ("nalt", "field_n_alt")):
+                ("tol", "field_tolerance"), ("nalt", "field_n_alt"),
+                ("torque", "field_torque"), ("reserve", "field_reserve")):
             getattr(self, key + "_label").config(
                 text=i18n.t(i18n_key, self._lang))
         self.adv_title.config(text=i18n.t("section_advanced", self._lang))
         self.checks_title.config(text=i18n.t("section_checks", self._lang))
         self.alts_title.config(text=i18n.t("section_alternatives", self._lang))
+        self.parts_title.config(text=i18n.t("section_parts", self._lang))
+        self.part_display_var.set(
+            i18n.t("part_" + self.part_var.get(), self._lang))
+        self._rebuild_part_menu()
         self.btn_dxf.config(text=i18n.t("export_dxf", self._lang))
         self.btn_fusion.config(text=i18n.t("export_fusion", self._lang))
         self.btn_inventor.config(text=i18n.t("export_inventor", self._lang))
@@ -420,6 +464,11 @@ class App(tk.Tk):
             tol = cycloid.parse_number(tol_text) if tol_text else 5.0
             nalt_text = self.nalt_var.get().strip()
             n_alt = int(cycloid.parse_number(nalt_text)) if nalt_text else 3
+            torque_text = self.torque_var.get().strip()
+            torque = cycloid.parse_number(torque_text) if torque_text else None
+            reserve_text = self.reserve_var.get().strip()
+            reserve = cycloid.parse_number(reserve_text) if reserve_text \
+                else None
             if self.mode_var.get() == "rv":
                 design = rv.solve_rv(i, d_max, tolerance_pct=tol,
                                      language=self._lang)
@@ -437,6 +486,8 @@ class App(tk.Tk):
             self.status_chip.config(bg=theme.COLORS["danger"])
             return
         self._design = design
+        self._parts = parts.build_parts(design, torque,
+                                        coupling_reserve=reserve)
         self._render(design)
 
     def _render(self, design):
@@ -444,6 +495,7 @@ class App(tk.Tk):
         self._render_checks(design)
         self._render_front_table(design)
         self._render_alternatives(design)
+        self._render_parts(design)
         self._draw_schematic(design)
         if design.feasible:
             self.status_label.config(
@@ -547,6 +599,48 @@ class App(tk.Tk):
                                        state=state))
             row_lbl.pack(fill="x")
 
+    def _render_parts(self, design):
+        """Transmission parts section: one line per part plus the coupling
+        table; the parts guidance lands at the end of the guidance frame."""
+        for child in self.parts_frame.winfo_children():
+            child.destroy()
+        p = self._parts
+        rows = []
+        rows.append(i18n.t("parts_carrier_line", self._lang,
+                           plate_r=p["carrier"]["plate_r"], z=design.Z_out,
+                           pin_r=design.r_pin, pcd=design.Rd))
+        rows.append(i18n.t("parts_ring_line", self._lang,
+                           inner_r=p["ring"]["inner_r"],
+                           outer_r=p["ring"]["outer_r"], z=design.Zp,
+                           pin_r=p["ring"]["pin_r"]))
+        if p["shaft"] is not None:
+            s = p["shaft"]
+            rows.append(i18n.t("parts_shaft_line", self._lang,
+                               d_in=s["d_in"], d_ecc=s["d_ecc"], e=s["offset"],
+                               t=s["l_ecc"]))
+        else:
+            rows.append(i18n.t("parts_no_torque", self._lang))
+        rows.append(i18n.t("parts_coupling_title", self._lang))
+        for key, values in p["coupling"]:
+            rows.append(i18n.t(key, self._lang, **values))
+        for text in rows:
+            lbl = tk.Label(self.parts_frame, bg=theme.COLORS["surface"],
+                           fg=theme.COLORS["text"], anchor="w",
+                           wraplength=self._wraplength(), justify="left",
+                           font=theme.serif(9))
+            lbl.config(text=text)
+            lbl.pack(fill="x")
+            self._wrap_labels.append(lbl)
+        for key, values in p["guidance"]:
+            sentence = tk.Label(self.guidance_frame,
+                                bg=theme.COLORS["surface"],
+                                fg=theme.COLORS["danger"], anchor="w",
+                                wraplength=self._wraplength(), justify="left",
+                                font=theme.serif(9))
+            sentence.config(text="→ " + i18n.t(key, self._lang, **values))
+            sentence.pack(fill="x")
+            self._wrap_labels.append(sentence)
+
     def _draw_schematic(self, design):
         c = self.schematic
         c.delete("all")
@@ -606,34 +700,100 @@ class App(tk.Tk):
                width=1, tag="output")
 
     # ------------------------------------------------------------ exports
+    def _part_torque_reserve(self):
+        torque_text = self.torque_var.get().strip()
+        torque = cycloid.parse_number(torque_text) if torque_text else None
+        reserve_text = self.reserve_var.get().strip()
+        reserve = cycloid.parse_number(reserve_text) if reserve_text else None
+        return torque, reserve
+
     def export_dxf(self, path):
-        dxf.write_dxf(path, self._design)
+        part = self.part_var.get()
+        torque, reserve = self._part_torque_reserve()
+        if part == "all":
+            base, ext = os.path.splitext(path)
+            for suffix, value in (("disc", "disc"), ("ring", "ring"),
+                                  ("carrier", "carrier"), ("shaft", "shaft")):
+                dxf.write_dxf(base + "_" + suffix + ext, self._design,
+                              part=value, T_in=torque,
+                              coupling_reserve=reserve)
+            return
+        if part == "disc":
+            dxf.write_dxf(path, self._design)
+        else:
+            dxf.write_dxf(path, self._design, part=part, T_in=torque,
+                          coupling_reserve=reserve)
 
     def export_fusion(self, path):
+        part = self.part_var.get()
+        torque, reserve = self._part_torque_reserve()
+        if part == "all":
+            base, ext = os.path.splitext(path)
+            for suffix, value in (("disc", "disc"), ("ring", "ring"),
+                                  ("carrier", "carrier"), ("shaft", "shaft")):
+                text = fusion_export.generate_fusion_script(
+                    self._design, part=value, T_in=torque,
+                    coupling_reserve=reserve)
+                with open(base + "_" + suffix + ext, "w",
+                          encoding="ascii") as fh:
+                    fh.write(text)
+            return
         with open(path, "w", encoding="ascii") as fh:
-            fh.write(fusion_export.generate_fusion_script(self._design))
+            fh.write(fusion_export.generate_fusion_script(
+                self._design, part=part, T_in=torque,
+                coupling_reserve=reserve))
 
     def export_inventor(self, path):
+        part = self.part_var.get()
+        torque, reserve = self._part_torque_reserve()
+        if part == "all":
+            base, ext = os.path.splitext(path)
+            for suffix, value in (("disc", "disc"), ("ring", "ring"),
+                                  ("carrier", "carrier"), ("shaft", "shaft")):
+                text = inventor_export.generate_inventor_snippet(
+                    self._design, part=value, T_in=torque,
+                    coupling_reserve=reserve)
+                with open(base + "_" + suffix + ext, "w",
+                          encoding="ascii") as fh:
+                    fh.write(text)
+            return
         with open(path, "w", encoding="ascii") as fh:
-            fh.write(inventor_export.generate_inventor_snippet(self._design))
+            fh.write(inventor_export.generate_inventor_snippet(
+                self._design, part=part, T_in=torque,
+                coupling_reserve=reserve))
 
     def _ask_dxf(self):
         path = filedialog.asksaveasfilename(
             defaultextension=".dxf", filetypes=[("DXF", "*.dxf")])
         if path:
-            self.export_dxf(path)
+            try:
+                self.export_dxf(path)
+            except (ValueError, OSError) as exc:
+                self._export_error(exc)
 
     def _ask_fusion(self):
         path = filedialog.asksaveasfilename(
             defaultextension=".py", filetypes=[("Python", "*.py")])
         if path:
-            self.export_fusion(path)
+            try:
+                self.export_fusion(path)
+            except (ValueError, OSError) as exc:
+                self._export_error(exc)
 
     def _ask_inventor(self):
         path = filedialog.asksaveasfilename(
             defaultextension=".txt", filetypes=[("Text", "*.txt")])
         if path:
-            self.export_inventor(path)
+            try:
+                self.export_inventor(path)
+            except (ValueError, OSError) as exc:
+                self._export_error(exc)
+
+    def _export_error(self, exc):
+        self.status_label.config(
+            text=i18n.t("error_input", self._lang, detail=str(exc)),
+            fg=theme.COLORS["text"])
+        self.status_chip.config(bg=theme.COLORS["danger"])
 
 
 def main():
