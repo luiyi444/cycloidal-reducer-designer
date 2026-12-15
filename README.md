@@ -11,36 +11,115 @@ Python and its standard library only: no pip install, no browser, no
 internet connection. Tkinter window, English/Spanish interface, Spanish
 by default.
 
-## Status
+## Run
 
-Repository founded; implementation is planned task by task in the working
-plan (local, untracked by owner choice) and tracked in a local work log.
-The same `.gitignore` rule keeps `AGENTS.md`, the plan directory, the work
-log and the copyrighted reference PDFs in `docs/references/` out of the
-published repository.
+Double-click `run.bat`. That is the whole installation procedure. It
+checks that Python 3.9+ and Tkinter are present and tells you exactly
+what is missing if either is absent. From a terminal:
+
+    python desktop.py
+
+Requirements (both already included in the standard installer from
+https://www.python.org/downloads/): Python 3.9 or newer, and the
+"tcl/tk and IDLE" component selected by default. `run.ps1` is the same
+check for a PowerShell session.
+
+## Inputs and outputs
+
+| Input | Meaning |
+|-------|---------|
+| i | Requested reduction ratio (output turns i times slower) |
+| D_max (mm) | Maximum allowed outside diameter |
+| Rr, e, t_rim, Z_out, Rd, r_pin | Optional manual overrides; empty = auto-sized |
+| Tolerance (%) | Allowed deviation of the real ratio from i (5% default) |
+| Alternatives | How many nearby tooth counts to list (3 default) |
+| Mode | Single-stage cycloidal, or two-stage RV (planetary front + cycloidal) |
+
+| Output | Meaning |
+|--------|---------|
+| Zc, Zp | Disc lobe count and roller count (Zp = Zc + 1) |
+| R, e, Rr, t_rim | Pitch radius, eccentricity, roller radius, ring rim |
+| i_real, deviation | Achieved ratio (exactly Zc, or i1·Zc in RV) and its deviation |
+| Kinematics line | Who drives, who is driven, what the output does |
+| Checks | PASS/FAIL per condition with the numbers behind each verdict |
+| Guidance | One concrete change per failed condition |
+| Alternatives | Nearby lobe counts, closest ratio first, with what each one fails |
+| Schematic | Disc profile, rollers on the hatched fixed ring, pitch, output pins |
+| Exports | DXF R12 sketch, Fusion 360 script, Inventor iLogic snippet |
+
+Everything recalculates as you type; the decimal comma is accepted in
+every numeric field ("2,5" = 2.5). The EN/ES pill in the header switches
+the window without losing what you typed.
+
+## Reference case
+
+i = 25, D_max = 120 → Zc = 25, Zp = 26, R = 50.0 mm, Rr = 4.0 mm,
+e = 2.404 mm, t_rim = 6.0 mm, D_ext = 120.0 mm, i_real = 25.0,
+deviation 0%, every check PASS, 720-point profile. Tested end to end
+(`tests/test_cycloid.py`).
+
+## Why a cycloidal scales down where an involute cannot
+
+An involute planetary needs sun and planets at ~17 teeth minimum to avoid
+undercut, which fixes a minimum size at any given module: small envelopes
+force small modules and thin, fragile teeth. A cycloidal disc has no such
+floor: the profile is the envelope of rollers riding an epitrochoid, so
+the lobe count Zc is free to go as low as 6 (this program's floor) — few
+lobes make fat, strong lobes, not undercut. And the lobe count does not
+set a module: the whole geometry scales from D_max through the auto-sizing
+rules, so a 40 mm envelope still produces a valid, checkable design.
+
+## How the geometry is built
+
+- Theoretical profile: the pin-center locus in the disc frame,
+  x = R·cos τ − e·cos(Zp·τ), y = R·sin τ − e·sin(Zp·τ).
+- Working profile: the inner boundary of the region swept by rollers of
+  radius Rr centered on that locus — computed by ray marching from the
+  disc center. Flanks come out as the normal offset of the trochoid;
+  valley floors as roller-radius pockets, exactly as on a manufactured
+  disc. Radii span [R − e − Rr, R + e − Rr].
+- Geometric floor: e·Zp > R (with e·Zp ≤ R the trochoid closes into
+  cusps). Undercut gate: Rr < ρ_tip = R·(1+k)²/(1 + Zp·k), k = e·Zp/R.
+- Roller clearance: adjacent rollers never touch: Rr < R·sin(π/Zp).
+- Envelope: D_ext = 2·(R + Rr + t_rim) ≤ D_max.
+- Output pins: the pin ring fits inside the disc (wave motion clearance
+  r_pin + e) and adjacent pins do not collide.
+- RV front stage: planetary with ring fixed, sun in, carrier out:
+  i1 = 1 + Zr/Zs, Zpp = (Zr − Zs)/2, parity + assembly (mod 3) +
+  adjacency, standard modules only; total ratio i1_real·Zc.
+
+## Tests
+
+    python -m unittest discover -s tests -v
+
+Standard library only, so this also needs nothing installed:
+`test_cycloid.py` (profile geometry, curvature gate, checks, solver),
+`test_rv.py` (front-stage congruences and the two reference splits),
+`test_dxf.py` (round trip), `test_fusion_export.py` / 
+`test_inventor_export.py` (generated code), `test_desktop.py` (the real
+Tk widgets, driven with a withdrawn window), `test_i18n.py` (translation
+parity and placeholders).
 
 ## Layout
 
 | File | Role |
 |------|------|
-| `cycloid.py` | Core: cycloidal profile, kinematics, design checks, single-stage solver |
-| `rv.py` | RV two-stage mode: planetary front stage coupled to the cycloidal stage |
-| `dxf.py` | DXF R12 ASCII writer (sketch import for Fusion 360 and Inventor) |
-| `fusion_export.py` | Generates a Fusion 360 API script that draws the sketch |
-| `inventor_export.py` | Generates an Inventor iLogic/VBA snippet |
+| `cycloid.py` | Core: profile, kinematics, checks, single-stage solver |
+| `rv.py` | RV two-stage mode: planetary front stage + cycloidal stage |
+| `dxf.py` | DXF R12 ASCII writer (sketch import for any CAD) |
+| `fusion_export.py` | Fusion 360 API script generator |
+| `inventor_export.py` | Inventor iLogic/VBA snippet generator |
 | `i18n.py` | Every user-facing sentence, in English and Spanish |
 | `desktop.py` | Tkinter window — the application |
+| `run.bat` / `run.ps1` | Launchers (check Python and Tkinter first) |
 | `web/` | Optional browser UI (needs third-party packages; documented exception) |
-
-Run (once implemented): double-click `run.bat`, or `python desktop.py`.
-
-Tests: `python -m unittest discover -s tests -v` — standard library only.
 
 ## Out of scope (documented, not implemented)
 
 Tooth strength and durability (AGMA/ISO), materials and heat treatment,
 face widths and tolerances, manufacturing drawings, multi-stage trains
-beyond the RV front stage, inverted kinematics (fixed disc).
+beyond the RV front stage, inverted kinematics (fixed disc), web UI
+feature parity.
 
 ## References
 
