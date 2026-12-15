@@ -1,7 +1,73 @@
-"""Generates a Fusion 360 API script that draws the cycloidal sketch.
+"""Fusion 360 script generator: pastes the profile straight into a sketch.
 
-The generated file is pure Python against the adsk API: a fitted spline
-through the working profile points plus reference circles. It is run from
-inside Fusion 360 (Utilities > ADD-INS > Scripts and Add-Ins); this
-project only writes the file, with no external dependencies of its own.
+generate_fusion_script(design) returns a complete Fusion 360 API script
+(Python 3, the Scripts and Add-Ins editor runs it verbatim). The disc
+profile is embedded as coordinate literals and drawn as one fitted
+spline; the pitch, envelope and output circles travel on the same sketch
+as construction references. The spline is left open on purpose - Fusion
+fits a closed loop poorly through hundreds of points, so the profile
+ships open and the user closes it in CAD (or extrudes the DXF path).
+
+The point list is subsampled to at most 400 points to keep the generated
+script light; the first point always survives so the test anchor and the
+visual shape match the full profile.
 """
+from __future__ import annotations
+
+import math
+
+_TEMPLATE = """import adsk.core, adsk.fusion, traceback
+
+# Cycloidal reducer disc - i = {i_real:.4f}, Zc = {zc} lobes.
+# Millimeters, Y up. Profile spline is open; close it in CAD to extrude.
+PROFILE = [
+    {profile},
+]
+PITCH_R = {pitch_r:.6f}
+ENVELOPE_R = {envelope_r:.6f}
+OUTPUT_R = {output_r:.6f}
+PIN_HOLES = [
+    {holes},
+]
+
+
+def run(context):
+    app = adsk.core.Application.get()
+    ui = app.userInterface
+    try:
+        design = adsk.fusion.Design.cast(app.activeProduct)
+        root = design.rootComponent
+        sketch = root.sketches.add(root.xYConstructionPlane)
+        curves = sketch.sketchCurves
+        points = adsk.core.ObjectCollection.create()
+        for x, y in PROFILE:
+            points.add(adsk.core.Point3D.create(x, y, 0.0))
+        curves.sketchFittedSplines.add(points)
+        center = adsk.core.Point3D.create(0.0, 0.0, 0.0)
+        circles = curves.sketchCircles
+        circles.addByCenterRadius(center, PITCH_R)
+        circles.addByCenterRadius(center, ENVELOPE_R)
+        circles.addByCenterRadius(center, OUTPUT_R)
+        for x, y, r in PIN_HOLES:
+            circles.addByCenterRadius(adsk.core.Point3D.create(x, y, 0.0), r)
+    except:
+        if ui:
+            ui.messageBox('Script failed: ' + traceback.format_exc())
+"""
+
+
+def generate_fusion_script(design):
+    """Return the Fusion 360 API script for the design as a string."""
+    step = max(1, math.ceil(len(design.profile) / 400))
+    profile = ",\n    ".join("({:.6f}, {:.6f})".format(x, y)
+                             for x, y in design.profile[::step])
+    holes = ",\n    ".join(
+        "({:.6f}, {:.6f}, {:.6f})".format(
+            design.Rd * math.cos(2.0 * math.pi * j / design.Z_out),
+            design.Rd * math.sin(2.0 * math.pi * j / design.Z_out),
+            design.hole_r)
+        for j in range(design.Z_out))
+    return _TEMPLATE.format(profile=profile, holes=holes,
+                            i_real=design.i_real, zc=design.Zc,
+                            pitch_r=design.R, envelope_r=design.D_max / 2.0,
+                            output_r=design.Rd)
