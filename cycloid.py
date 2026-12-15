@@ -13,6 +13,125 @@ from __future__ import annotations
 import math
 
 
+def profile_working(R, e, Zp, Rr, n=720):
+    """Manufactured cycloidal profile: inner boundary of the region swept
+    by the rollers (discs of radius Rr centered on the theoretical
+    trochoid).
+
+    Ray marching from the disc center: along each of n rays the first
+    entry into any roller disc is the profile point. The lobe flanks come
+    out as the normal offset of the trochoid and the valley floors as
+    roller-radius pockets, exactly as on a manufactured disc.
+    """
+    troch = profile_theoretical(R, e, Zp, n)
+    two_pi = 2.0 * math.pi
+    step = two_pi / n
+    buckets = [[] for _ in range(n)]
+    for k, (x, y) in enumerate(troch):
+        r = math.hypot(x, y)
+        if r <= Rr:                     # degenerate roller: covers all rays
+            span = n
+        else:
+            span = int((math.asin(Rr / r) + step) / step) + 1
+        center = int((math.atan2(y, x) % two_pi) / step)
+        for d in range(-span, span + 1):
+            buckets[(center + d) % n].append(k)
+    pts = []
+    for m in range(n):
+        theta = m * step
+        ct, st = math.cos(theta), math.sin(theta)
+        entry = None
+        for k in buckets[m]:
+            x, y = troch[k]
+            proj = x * ct + y * st          # ray distance to the foot point
+            if proj <= 0.0:
+                continue
+            miss2 = x * x + y * y - proj * proj
+            reach2 = Rr * Rr - miss2
+            if reach2 <= 0.0:
+                continue                    # ray misses this roller disc
+            t_entry = proj - math.sqrt(reach2)
+            if t_entry <= 0.0:
+                continue                    # disc reaches past the center
+            if entry is None or t_entry < entry:
+                entry = t_entry
+        r = entry if entry is not None else 0.0
+        pts.append((r * ct, r * st))
+    return pts
+
+
+def min_curvature_radius_body_side(R, e, Zp, n=720):
+    """Classical undercut gate: smallest radius of curvature on the
+    lobe-tip arcs of the theoretical trochoid.
+
+    The roller radius must stay below this value for the flanks to keep
+    their contact geometry (rho at the tip tau* = (2m+1)pi/Zc; analytic
+    value R(1+k)^2/(1 + Zp*k) with k = e*Zp/R). Small self-intersections
+    near the valley pockets are trimmed by the swept-region construction
+    in profile_working and are not a defect.
+    """
+    pts = profile_theoretical(R, e, Zp, n)
+    Zc = Zp - 1
+    h = 2.0 * math.pi / n
+    best = None
+    for m in range(Zc):
+        k = round((2 * m + 1) * n / (2.0 * Zc)) % n
+        xp, yp = pts[(k + 1) % n]
+        xm, ym = pts[(k - 1) % n]
+        x, y = pts[k]
+        x1 = (xp - xm) / (2.0 * h)
+        y1 = (yp - ym) / (2.0 * h)
+        x2 = (xp - 2.0 * x + xm) / (h * h)
+        y2 = (yp - 2.0 * y + ym) / (h * h)
+        cross = x1 * y2 - y1 * x2
+        if cross <= 1e-12:
+            continue
+        length = math.hypot(x1, y1)
+        if length < 1e-12:
+            continue
+        rho = length ** 3 / cross
+        if best is None or rho < best:
+            best = rho
+    return best if best is not None else float("inf")
+
+
+def _orient(a, b, c):
+    v = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    if v > 1e-12:
+        return 1
+    if v < -1e-12:
+        return -1
+    return 0
+
+
+def polygon_self_intersects(points, tol=1e-9):
+    """True if the closed polygon has a proper self-intersection.
+
+    O(n^2) with a bounding-box rejection; adjacent edges (including the
+    wrap pair (0, n-1)) are skipped because they share an endpoint.
+    """
+    n = len(points)
+    if n < 4:
+        return False
+    segs = [(points[i], points[(i + 1) % n]) for i in range(n)]
+    boxes = [(min(a[0], b[0]) - tol, min(a[1], b[1]) - tol,
+              max(a[0], b[0]) + tol, max(a[1], b[1]) + tol) for a, b in segs]
+    for i in range(n):
+        bi = boxes[i]
+        for j in range(i + 1, n):
+            if j == i + 1 or (i == 0 and j == n - 1):
+                continue
+            bj = boxes[j]
+            if bi[2] < bj[0] or bj[2] < bi[0] or bi[3] < bj[1] or bj[3] < bi[1]:
+                continue
+            (a, b), (c, d) = segs[i], segs[j]
+            o1, o2 = _orient(a, b, c), _orient(a, b, d)
+            o3, o4 = _orient(c, d, a), _orient(c, d, b)
+            if o1 * o2 < 0 and o3 * o4 < 0:
+                return True
+    return False
+
+
 def profile_theoretical(R, e, Zp, n=720):
     """Locus of the pin centers in the disc frame: the theoretical trochoid.
 

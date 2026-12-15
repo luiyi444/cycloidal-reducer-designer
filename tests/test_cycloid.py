@@ -31,5 +31,37 @@ class TestTheoreticalProfile(unittest.TestCase):
         self.assertAlmostEqual(min(r), R - E, places=3)
 
 
+class TestWorkingProfile(unittest.TestCase):
+    RR = 4.0
+
+    def test_offset_side_at_tip(self):
+        tau = math.pi / ZC                                  # punta del lóbulo
+        q = (R * math.cos(tau) - E * math.cos(ZP * tau),
+             R * math.sin(tau) - E * math.sin(ZP * tau))
+        c = cycloid.profile_working(R, E, ZP, self.RR, n=2 * ZC)[1]
+        self.assertLess(math.hypot(*c), math.hypot(*q))
+
+    def test_envelope_property(self):
+        prof = cycloid.profile_working(R, E, ZP, self.RR)
+        troc = cycloid.profile_theoretical(R, E, ZP)
+        best = min(math.hypot(px - qx, py - qy) for px, py in prof for qx, qy in troc)
+        self.assertGreaterEqual(best, self.RR - 0.3)   # nunca penetra
+        self.assertLessEqual(best, self.RR + 0.05)     # contacto existe
+
+    def test_radii_bounds(self):
+        r = [math.hypot(x, y) for x, y in cycloid.profile_working(R, E, ZP, self.RR)]
+        self.assertAlmostEqual(max(r), R + E - self.RR, places=1)
+        self.assertAlmostEqual(min(r), R - E - self.RR, places=1)
+
+    def test_reference_has_no_undercut(self):
+        prof = cycloid.profile_working(R, E, ZP, self.RR)
+        self.assertFalse(cycloid.polygon_self_intersects(prof))
+
+    def test_curvature_gate_reference(self):
+        rho = cycloid.min_curvature_radius_body_side(R, E, ZP)
+        self.assertGreater(rho, 7.3)   # analítico: 7.556
+        self.assertLess(rho, 7.8)
+
+
 if __name__ == "__main__":
     unittest.main()
