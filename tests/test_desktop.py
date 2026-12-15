@@ -63,6 +63,9 @@ class TestDesktop(unittest.TestCase):
         width, height = self.app.minsize()
         self.assertGreaterEqual(width, 1100)
         self.assertGreaterEqual(height, 720)
+        # nunca por encima de la pantalla fisica (regresion F1 de revision)
+        self.assertLessEqual(width, self.app.winfo_screenwidth())
+        self.assertLessEqual(height, self.app.winfo_screenheight())
         self.assertTrue(self.app.geometry().startswith("1280x800"),
                         self.app.geometry())
 
@@ -95,12 +98,14 @@ class TestDesktop(unittest.TestCase):
         self.assertGreaterEqual(labels[0].cget("wraplength"), 340)
 
     def test_rv_guide_visible_only_in_rv_mode(self):
-        # grid_info() es {} tras grid_remove y truthy cuando esta en la malla
-        self.assertFalse(self.app.rv_guide.grid_info())
+        # montada = en la lista de esclavos pack de la ventana
+        self.assertNotIn(self.app.rv_guide, self.app.pack_slaves())
         self.app.set_mode("rv")
-        self.assertTrue(self.app.rv_guide.grid_info())
+        self.assertIn(self.app.rv_guide, self.app.pack_slaves())
+        # la guia vive en la ventana, a lo ancho, bajo las tres tarjetas
+        self.assertEqual(self.app.rv_guide.winfo_parent(), ".")
         self.app.set_mode("cycloid")
-        self.assertFalse(self.app.rv_guide.grid_info())
+        self.assertNotIn(self.app.rv_guide, self.app.pack_slaves())
 
     def test_rv_guide_survives_repeated_toggles_and_language_switch(self):
         for _ in range(3):
@@ -108,11 +113,53 @@ class TestDesktop(unittest.TestCase):
             self.app.set_mode("cycloid")
         self.app.set_mode("rv")
         self.app.set_language("en")
-        guides = [w for w in self.app.params_inner.winfo_children()
+        guides = [w for w in self.app.winfo_children()
                   if getattr(w, "_is_rv_guide", False)]
         self.assertEqual(len(guides), 1)
         self.assertIn("How the RV mode works",
-                      guides[0].winfo_children()[0].cget("text"))
+                      self.app.card_titles["rvguide"].cget("text"))
+
+    def test_radio_click_shows_and_hides_rv_guide(self):
+        # el unico camino real del usuario: invocar los radio buttons
+        self.app.mode_rv_rb.invoke()
+        self.assertIn(self.app.rv_guide, self.app.pack_slaves())
+        self.assertEqual(self.app.current_design().kind, "rv")
+        self.app.mode_cycloid_rb.invoke()
+        self.assertNotIn(self.app.rv_guide, self.app.pack_slaves())
+        self.assertEqual(self.app.current_design().kind, "cycloid")
+
+    def test_rv_mode_grows_window_minsize(self):
+        height_before = self.app.minsize()[1]
+        self.app.set_mode("rv")
+        self.app.update_idletasks()
+        self.assertGreater(self.app.minsize()[1], height_before)
+
+    def test_app_resolves_fonts_on_startup(self):
+        calls = []
+        original = theme.init_fonts
+        theme.init_fonts = lambda: calls.append(True)
+        try:
+            app = desktop.App()
+            app.destroy()
+        finally:
+            theme.init_fonts = original
+        self.assertTrue(calls)
+
+    def test_check_numbers_wrap_within_column(self):
+        self.assertGreater(len(self.app._wrap_labels), 1)
+        for lbl in self.app._wrap_labels:
+            self.assertGreaterEqual(lbl.cget("wraplength"), 100)
+
+    def test_status_text_uses_text_color(self):
+        self.assertEqual(self.app.status_label.cget("fg"),
+                         theme.COLORS["text"])
+        self.app.ratio_entry.delete(0, "end")
+        self.app.ratio_entry.insert(0, "abc")
+        self.app.recalculate()
+        self.assertEqual(self.app.status_label.cget("fg"),
+                         theme.COLORS["text"])
+        self.assertEqual(self.app.status_chip.cget("bg"),
+                         theme.COLORS["danger"])
 
     def test_front_table_shows_reference_stage(self):
         self.app.set_mode("rv")

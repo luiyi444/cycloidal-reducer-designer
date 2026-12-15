@@ -27,12 +27,18 @@ class TestTheme(unittest.TestCase):
             ["Libre Baskerville", "Georgia"], {"Arial"}), "Georgia")
 
     def test_serif_and_mono_return_positive_sizes(self):
-        fam = theme.resolve_font_family(["Georgia"], {"Georgia"})
         f = theme.serif(10, "bold")
-        self.assertEqual(f[0], fam)
+        self.assertEqual(f[0], theme.SERIF_FAMILY)
         self.assertGreater(f[1], 0)
         m = theme.mono(10)
+        self.assertEqual(m[0], theme.MONO_FAMILY)
         self.assertGreater(m[1], 0)
+
+    def test_detected_families_come_from_design_candidates(self):
+        # la resolucion debe salir de los candidatos del sistema de diseno,
+        # no de un literal Georgia clavado (hallazgo F4 de revision)
+        self.assertIn(theme.SERIF_FAMILY, ("Libre Baskerville", "Georgia"))
+        self.assertIn(theme.MONO_FAMILY, ("Consolas", "Courier New"))
 
     def test_resolved_families_are_nonempty(self):
         self.assertTrue(theme.SERIF_FAMILY)

@@ -25,6 +25,14 @@ CANVAS = 460
 GRID_STEP = 8
 FIELD_BG = theme.COLORS["field"]
 
+# card name -> i18n key of its title bar, translated on every relabel
+CARD_TITLE_KEYS = {
+    "params": "section_params",
+    "schematic": "section_schematic",
+    "results": "section_results",
+    "rvguide": "rv_guide_title",
+}
+
 
 def enable_dpi_awareness():
     """Per-monitor DPI awareness on Windows, before any window exists.
@@ -49,6 +57,7 @@ class App(tk.Tk):
     def __init__(self):
         enable_dpi_awareness()
         super().__init__()
+        theme.init_fonts()   # resolve serif/mono from installed fonts
         self._lang = i18n.DEFAULT
         self._design = None
         self.title(i18n.t("app_title", self._lang))
@@ -59,8 +68,7 @@ class App(tk.Tk):
         self.recalculate()
         self.geometry("1280x800")
         self.update_idletasks()
-        self.minsize(max(1100, self.winfo_reqwidth()),
-                     max(720, self.winfo_reqheight()))
+        self._remeasure_window()
 
     # ------------------------------------------------------------ construction
     def _build_header(self):
@@ -137,11 +145,12 @@ class App(tk.Tk):
         self.status_chip.pack(side="left", padx=(10, 6), pady=4)
         self.status_label = tk.Label(
             self.status_bar, bg=theme.COLORS["surface_muted"],
-            fg=theme.COLORS["success"], anchor="w", font=theme.serif(10))
+            fg=theme.COLORS["text"], anchor="w", font=theme.serif(10))
         self.status_label.pack(fill="x", side="left", padx=(0, 10), pady=4)
 
         body = tk.Frame(self, bg=theme.COLORS["surface"])
         body.pack(fill="both", expand=True)
+        self.body = body
         body.columnconfigure(2, weight=1)
         body.rowconfigure(0, weight=1)
 
@@ -168,6 +177,18 @@ class App(tk.Tk):
         self._build_results(results_inner)
         results_inner.bind("<Configure>", self._on_results_resize)
 
+        # RV guide: a full-width card between the three windows and the
+        # status strip, so it never inflates the narrow params column
+        self.rv_guide, self.rv_guide_inner = self._window_card(
+            self, "rvguide", "rv_guide_title")
+        self.rv_guide._is_rv_guide = True
+        self.rv_guide_body = tk.Label(
+            self.rv_guide_inner, bg=theme.COLORS["surface"],
+            fg=theme.COLORS["text"], wraplength=340,
+            justify="left", font=theme.serif(9))
+        self.rv_guide_body.pack(fill="x", pady=(0, 2))
+        self.rv_guide.pack_forget()   # hidden until the RV mode is picked
+
     def _build_params(self, inner):
         inner.columnconfigure(1, weight=1)
         self.mode_var = tk.StringVar(value="cycloid")
@@ -175,7 +196,8 @@ class App(tk.Tk):
                                             ("rv", "mode_rv")), start=0):
             rb = tk.Radiobutton(
                 inner, value=value, variable=self.mode_var,
-                command=self.recalculate, bg=theme.COLORS["surface"],
+                command=lambda: self.set_mode(self.mode_var.get()),
+                bg=theme.COLORS["surface"],
                 fg=theme.COLORS["text"], activebackground=theme.COLORS["surface"],
                 selectcolor=FIELD_BG, font=theme.serif(10))
             rb.grid(row=row, column=0, columnspan=2, sticky="w")
@@ -184,43 +206,25 @@ class App(tk.Tk):
             else:
                 self.mode_rv_rb = rb
 
-        self._field(inner, 3, "ratio").insert(0, "25")
-        self._field(inner, 4, "dmax").insert(0, "120")
-
-        self.rv_guide = tk.Frame(inner, bg=theme.COLORS["surface_muted"],
-                                 highlightthickness=1,
-                                 highlightbackground=theme.COLORS["border"])
-        self.rv_guide._is_rv_guide = True
-        self.rv_guide_title = tk.Label(
-            self.rv_guide, bg=theme.COLORS["surface_muted"],
-            fg=theme.COLORS["primary_strong"], wraplength=250,
-            justify="left", font=theme.serif(10, "bold"))
-        self.rv_guide_title.pack(fill="x", padx=8, pady=(6, 2))
-        self.rv_guide_body = tk.Label(
-            self.rv_guide, bg=theme.COLORS["surface_muted"],
-            fg=theme.COLORS["text"], wraplength=250,
-            justify="left", font=theme.serif(9))
-        self.rv_guide_body.pack(fill="x", padx=8, pady=(0, 8))
-        self.rv_guide.grid(row=2, column=0, columnspan=2,
-                           sticky="we", pady=(8, 0))
-        self.rv_guide.grid_remove()   # hidden until the RV mode is picked
+        self._field(inner, 2, "ratio").insert(0, "25")
+        self._field(inner, 3, "dmax").insert(0, "120")
 
         self.adv_title = tk.Label(inner, bg=theme.COLORS["surface"],
                                   fg=theme.COLORS["primary_strong"],
                                   font=theme.serif(10, "bold"))
-        self.adv_title.grid(row=5, column=0, columnspan=2,
+        self.adv_title.grid(row=4, column=0, columnspan=2,
                             sticky="w", pady=(10, 0))
-        self._field(inner, 6, "roller")
-        self._field(inner, 7, "ecc")
-        self._field(inner, 8, "rim")
-        self._field(inner, 9, "zout")
-        self._field(inner, 10, "rd")
-        self._field(inner, 11, "rpin")
-        self._field(inner, 12, "tol").insert(0, "5")
-        self._field(inner, 13, "nalt").insert(0, "3")
+        self._field(inner, 5, "roller")
+        self._field(inner, 6, "ecc")
+        self._field(inner, 7, "rim")
+        self._field(inner, 8, "zout")
+        self._field(inner, 9, "rd")
+        self._field(inner, 10, "rpin")
+        self._field(inner, 11, "tol").insert(0, "5")
+        self._field(inner, 12, "nalt").insert(0, "3")
 
         export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
-        export_frame.grid(row=14, column=0, columnspan=2,
+        export_frame.grid(row=13, column=0, columnspan=2,
                           sticky="we", pady=(14, 0))
         self.btn_dxf = self._export_button(export_frame, self._ask_dxf)
         self.btn_fusion = self._export_button(export_frame, self._ask_fusion)
@@ -260,6 +264,7 @@ class App(tk.Tk):
                                   wraplength=340, justify="left",
                                   font=theme.serif(10, "bold"))
         self.kin_label.pack(fill="x")
+        self._wrap_labels = [self.kin_label]
         self.checks_title = tk.Label(inner, bg=theme.COLORS["surface"],
                                      fg=theme.COLORS["primary_strong"],
                                      font=theme.serif(11, "bold"))
@@ -277,12 +282,28 @@ class App(tk.Tk):
         self.front_table = tk.Frame(inner, bg=theme.COLORS["surface"])
         self.front_table.pack(fill="x")
 
+    def _wraplength(self):
+        """Wrap bound to the results column, never below the 340 px floor."""
+        return max(340, self.results_inner.winfo_width() - 24)
+
     def _on_results_resize(self, event):
         wrap = max(340, event.width - 24)
-        if self.kin_label.cget("wraplength") != wrap:
-            self.kin_label.config(wraplength=wrap)
-        for lbl in self.guidance_frame.winfo_children():
+        for lbl in self._wrap_labels:
             lbl.config(wraplength=wrap)
+
+    def _remeasure_window(self):
+        """Re-measure the size floor; never above the physical screen.
+
+        Mode changes add or remove the RV guide strip, so the floor moves:
+        without re-measuring, RV mode clips the params column with no way
+        to scroll (review finding F3).
+        """
+        self.update_idletasks()
+        self.minsize(
+            min(max(1100, self.winfo_reqwidth()), self.winfo_screenwidth()),
+            min(max(720, self.winfo_reqheight()), self.winfo_screenheight()))
+        if self.winfo_reqheight() > self.winfo_height():
+            self.geometry("")   # let the window grow to fit the new content
 
     # ------------------------------------------------------------ helpers
     def set_language(self, lang):
@@ -293,9 +314,15 @@ class App(tk.Tk):
 
     def set_mode(self, mode):
         self.mode_var.set("rv" if mode == "rv" else "cycloid")
-        self.rv_guide.grid() if self.mode_var.get() == "rv" \
-            else self.rv_guide.grid_remove()
+        if self.mode_var.get() == "rv":
+            # before= re-inserts the guide ahead of the expanding body, so
+            # it gets its strip of the window instead of zero cavity
+            self.rv_guide.pack(side="bottom", fill="x", before=self.body,
+                               padx=10, pady=(8, 0))
+        else:
+            self.rv_guide.pack_forget()
         self.recalculate()
+        self._remeasure_window()
 
     def set_advanced_roller(self, text):
         self.roller_var.set(text)
@@ -333,7 +360,8 @@ class App(tk.Tk):
                             ("legend_profile", "legend_rollers",
                              "legend_envelope", "legend_output")):
             lbl.config(text=i18n.t(key, self._lang))
-        self.rv_guide_title.config(text=i18n.t("rv_guide_title", self._lang))
+        for name, key in CARD_TITLE_KEYS.items():
+            self.card_titles[name].config(text=i18n.t(key, self._lang))
         self.rv_guide_body.config(
             text=i18n.t("rv_guide_body", self._lang))
 
@@ -365,7 +393,7 @@ class App(tk.Tk):
         except ValueError as exc:
             self.status_label.config(
                 text=i18n.t("error_input", self._lang, detail=str(exc)),
-                fg=theme.COLORS["danger"])
+                fg=theme.COLORS["text"])
             self.status_chip.config(bg=theme.COLORS["danger"])
             return
         self._design = design
@@ -380,12 +408,12 @@ class App(tk.Tk):
         if design.feasible:
             self.status_label.config(
                 text=i18n.t("status_ok", self._lang, dev=design.dev_pct),
-                fg=theme.COLORS["success"])
+                fg=theme.COLORS["text"])
             self.status_chip.config(bg=theme.COLORS["success"])
         else:
             self.status_label.config(
                 text=i18n.t("status_infeasible", self._lang),
-                fg=theme.COLORS["danger"])
+                fg=theme.COLORS["text"])
             self.status_chip.config(bg=theme.COLORS["danger"])
 
     def _render_checks(self, design):
@@ -393,6 +421,7 @@ class App(tk.Tk):
             child.destroy()
         for child in self.guidance_frame.winfo_children():
             child.destroy()
+        self._wrap_labels = [self.kin_label]
         for check in design.checks:
             row = tk.Frame(self.checks_frame, bg=theme.COLORS["surface"])
             row.pack(fill="x")
@@ -412,20 +441,25 @@ class App(tk.Tk):
                 "{} = {:.2f}".format(k, v) if isinstance(v, (int, float))
                 else "{} = {}".format(k, v)
                 for k, v in check.values.items())
+            # own wrapped line: an unwrapped numbers string inflates the
+            # card's requested width past the screen (review finding F1)
             numbers_lbl = tk.Label(row, bg=theme.COLORS["surface"],
-                                   fg=theme.COLORS["canvas_ink"], anchor="w",
-                                   font=theme.mono(9))
+                                   fg=theme.COLORS["border"], anchor="w",
+                                   wraplength=self._wraplength(),
+                                   justify="left", font=theme.mono(9))
             numbers_lbl.config(text=numbers)
-            numbers_lbl.pack(side="left")
+            numbers_lbl.pack(fill="x", padx=(60, 0))
+            self._wrap_labels.append(numbers_lbl)
         for entry in design.guidance:
             sentence = tk.Label(self.guidance_frame,
                                 bg=theme.COLORS["surface"],
                                 fg=theme.COLORS["danger"], anchor="w",
-                                wraplength=340, justify="left",
+                                wraplength=self._wraplength(), justify="left",
                                 font=theme.serif(9))
             sentence.config(text="→ " + i18n.t(entry["key"], self._lang,
                                                **entry["values"]))
             sentence.pack(fill="x")
+            self._wrap_labels.append(sentence)
 
     def _render_front_table(self, design):
         """Front-stage read-out, only for an RV design that found a split."""

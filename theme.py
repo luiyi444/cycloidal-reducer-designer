@@ -61,9 +61,15 @@ def _detect_families():
 
 
 def init_fonts():
-    """Resolve SERIF_FAMILY/MONO_FAMILY from the installed fonts."""
-    global SERIF_FAMILY, MONO_FAMILY
+    """Resolve SERIF_FAMILY/MONO_FAMILY from the installed fonts, once."""
+    global SERIF_FAMILY, MONO_FAMILY, _DETECTED
+    if _DETECTED:
+        return
     SERIF_FAMILY, MONO_FAMILY = _detect_families()
+    _DETECTED = True
+
+
+_DETECTED = False
 
 
 def serif(size, weight="normal"):
