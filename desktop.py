@@ -21,13 +21,9 @@ import inventor_export
 import rv
 import theme
 
-BG = "#FFF8F3"
-TEXT = "#3A2230"
-ACCENT = "#B23A6F"
-CARD = "#FFFFFF"
-GOOD = "#2E7D32"
-BAD = "#C62828"
 CANVAS = 460
+GRID_STEP = 8
+FIELD_BG = theme.COLORS["field"]
 
 
 def enable_dpi_awareness():
@@ -56,7 +52,7 @@ class App(tk.Tk):
         self._lang = i18n.DEFAULT
         self._design = None
         self.title(i18n.t("app_title", self._lang))
-        self.configure(bg=BG)
+        self.configure(bg=theme.COLORS["surface"])
         self._build_header()
         self._build_body()
         self._relabel()
@@ -87,101 +83,185 @@ class App(tk.Tk):
         self.lang_es.pack(side="right", padx=(0, 10), pady=8)
         self.lang_en.pack(side="right", padx=(0, 4), pady=8)
 
-    def _field(self, parent, row, key, width=10):
-        label = tk.Label(parent, bg=CARD, fg=TEXT, anchor="w",
-                         font=("Segoe UI", 10))
-        label.grid(row=row, column=0, sticky="w", pady=2)
+    def _field(self, parent, row, key, width=9):
+        label = tk.Label(parent, bg=theme.COLORS["surface"],
+                         fg=theme.COLORS["text"], anchor="w",
+                         font=theme.serif(10))
+        label.grid(row=row, column=0, sticky="w", pady=3)
         var = tk.StringVar(value="")
         entry = tk.Entry(parent, textvariable=var, width=width,
-                         font=("Segoe UI", 10), justify="right")
-        entry.grid(row=row, column=1, sticky="e", pady=2)
+                         bg=FIELD_BG, fg=theme.COLORS["text"],
+                         relief="solid", bd=1, justify="right",
+                         insertbackground=theme.COLORS["text"],
+                         font=theme.mono(10))
+        entry.grid(row=row, column=1, sticky="e", pady=3)
         entry.bind("<KeyRelease>", lambda _e: self.recalculate())
         setattr(self, key + "_label", label)
         setattr(self, key + "_var", var)
         setattr(self, key + "_entry", entry)
         return entry
 
+    def _window_card(self, parent, name, title_key):
+        """80s window card: offset shadow, thick border, solid title bar.
+
+        Grid/pack the returned outer frame; the card inside sits 3 px up-
+        left so the shadow frame shows on the right and bottom edges.
+        inner is the surface frame to fill with content. Registers
+        self.cards[name] (the surface card) and self.card_titles[name].
+        """
+        outer = tk.Frame(parent, bg=theme.COLORS["shadow"])
+        card = tk.Frame(outer, bg=theme.COLORS["surface"],
+                        highlightthickness=2,
+                        highlightbackground=theme.COLORS["border"])
+        card.pack(fill="both", expand=True, padx=(0, 3), pady=(0, 3))
+        bar = tk.Frame(card, bg=theme.COLORS["primary_strong"])
+        bar.pack(fill="x")
+        title = tk.Label(bar, text=i18n.t(title_key, self._lang),
+                         bg=theme.COLORS["primary_strong"],
+                         fg=theme.COLORS["surface"],
+                         font=theme.serif(10, "bold"), anchor="w")
+        title.pack(fill="x", padx=8, pady=3)
+        inner = tk.Frame(card, bg=theme.COLORS["surface"], padx=10, pady=8)
+        inner.pack(fill="both", expand=True)
+        self.cards[name] = card
+        self.card_titles[name] = title
+        return outer, inner
+
     def _build_body(self):
-        body = tk.Frame(self, bg=BG)
+        # status strip claims the bottom edge before the body expands
+        self.status_bar = tk.Frame(self, bg=theme.COLORS["surface_muted"])
+        self.status_bar.pack(fill="x", side="bottom")
+        self.status_chip = tk.Label(self.status_bar, text="", width=2,
+                                    bg=theme.COLORS["success"])
+        self.status_chip.pack(side="left", padx=(10, 6), pady=4)
+        self.status_label = tk.Label(
+            self.status_bar, bg=theme.COLORS["surface_muted"],
+            fg=theme.COLORS["success"], anchor="w", font=theme.serif(10))
+        self.status_label.pack(fill="x", side="left", padx=(0, 10), pady=4)
+
+        body = tk.Frame(self, bg=theme.COLORS["surface"])
         body.pack(fill="both", expand=True)
-        left = tk.Frame(body, bg=CARD, padx=12, pady=10)
-        left.grid(row=0, column=0, sticky="nsw", padx=(10, 4), pady=10)
-        right = tk.Frame(body, bg=BG)
-        right.grid(row=0, column=1, sticky="nsew", padx=(4, 10), pady=10)
-        body.columnconfigure(1, weight=1)
+        body.columnconfigure(2, weight=1)
+        body.rowconfigure(0, weight=1)
 
+        self.cards = {}
+        self.card_titles = {}
+
+        params_outer, params_inner = self._window_card(
+            body, "params", "section_params")
+        params_outer.grid(row=0, column=0, sticky="nsw",
+                          padx=(10, 4), pady=10)
+        self.params_inner = params_inner
+        self._build_params(params_inner)
+
+        schema_outer, schema_inner = self._window_card(
+            body, "schematic", "section_schematic")
+        schema_outer.grid(row=0, column=1, sticky="nsew", padx=4, pady=10)
+        self._build_schematic(schema_inner)
+
+        results_outer, results_inner = self._window_card(
+            body, "results", "section_results")
+        results_outer.grid(row=0, column=2, sticky="nsew",
+                           padx=(4, 10), pady=10)
+        self.results_inner = results_inner
+        self._build_results(results_inner)
+        results_inner.bind("<Configure>", self._on_results_resize)
+
+    def _build_params(self, inner):
+        inner.columnconfigure(1, weight=1)
         self.mode_var = tk.StringVar(value="cycloid")
-        self.mode_cycloid_rb = tk.Radiobutton(
-            left, value="cycloid", variable=self.mode_var, bg=CARD, fg=TEXT,
-            command=self.recalculate, font=("Segoe UI", 10))
-        self.mode_rv_rb = tk.Radiobutton(
-            left, value="rv", variable=self.mode_var, bg=CARD, fg=TEXT,
-            command=self.recalculate, font=("Segoe UI", 10))
-        self.mode_cycloid_rb.grid(row=0, column=0, columnspan=2, sticky="w")
-        self.mode_rv_rb.grid(row=1, column=0, columnspan=2, sticky="w")
+        for row, (value, key) in enumerate((("cycloid", "mode_cycloid"),
+                                            ("rv", "mode_rv")), start=0):
+            rb = tk.Radiobutton(
+                inner, value=value, variable=self.mode_var,
+                command=self.recalculate, bg=theme.COLORS["surface"],
+                fg=theme.COLORS["text"], activebackground=theme.COLORS["surface"],
+                selectcolor=FIELD_BG, font=theme.serif(10))
+            rb.grid(row=row, column=0, columnspan=2, sticky="w")
+            if value == "cycloid":
+                self.mode_cycloid_rb = rb
+            else:
+                self.mode_rv_rb = rb
 
-        self._field(left, 2, "ratio").insert(0, "25")
-        self._field(left, 3, "dmax").insert(0, "120")
+        self._field(inner, 2, "ratio").insert(0, "25")
+        self._field(inner, 3, "dmax").insert(0, "120")
 
-        self.adv_title = tk.Label(left, bg=CARD, fg=ACCENT,
-                                  font=("Segoe UI", 10, "bold"))
-        self.adv_title.grid(row=4, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        self._field(left, 5, "roller")
-        self._field(left, 6, "ecc")
-        self._field(left, 7, "rim")
-        self._field(left, 8, "zout")
-        self._field(left, 9, "rd")
-        self._field(left, 10, "rpin")
-        self._field(left, 11, "tol").insert(0, "5")
-        self._field(left, 12, "nalt").insert(0, "3")
+        self.adv_title = tk.Label(inner, bg=theme.COLORS["surface"],
+                                  fg=theme.COLORS["primary_strong"],
+                                  font=theme.serif(10, "bold"))
+        self.adv_title.grid(row=4, column=0, columnspan=2,
+                            sticky="w", pady=(10, 0))
+        self._field(inner, 5, "roller")
+        self._field(inner, 6, "ecc")
+        self._field(inner, 7, "rim")
+        self._field(inner, 8, "zout")
+        self._field(inner, 9, "rd")
+        self._field(inner, 10, "rpin")
+        self._field(inner, 11, "tol").insert(0, "5")
+        self._field(inner, 12, "nalt").insert(0, "3")
 
-        self.kin_label = tk.Label(right, bg=BG, fg=TEXT, anchor="w", wraplength=620,
-                                  font=("Segoe UI", 10, "bold"))
-        self.kin_label.pack(fill="x")
-        self.checks_title = tk.Label(right, bg=BG, fg=ACCENT,
-                                     font=("Segoe UI", 11, "bold"))
-        self.checks_title.pack(fill="x", pady=(8, 2))
-        self.checks_frame = tk.Frame(right, bg=BG)
-        self.checks_frame.pack(fill="x")
-        self.guidance_frame = tk.Frame(right, bg=BG)
-        self.guidance_frame.pack(fill="x")
-        self.alts_title = tk.Label(right, bg=BG, fg=ACCENT,
-                                   font=("Segoe UI", 11, "bold"))
-        self.alts_title.pack(fill="x", pady=(8, 2))
-        self.alts_frame = tk.Frame(right, bg=BG)
-        self.alts_frame.pack(fill="x")
+        export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
+        export_frame.grid(row=13, column=0, columnspan=2,
+                          sticky="we", pady=(14, 0))
+        self.btn_dxf = self._export_button(export_frame, self._ask_dxf)
+        self.btn_fusion = self._export_button(export_frame, self._ask_fusion)
+        self.btn_inventor = self._export_button(export_frame,
+                                                self._ask_inventor)
+        for btn in (self.btn_dxf, self.btn_fusion, self.btn_inventor):
+            btn.pack(fill="x", pady=3)
 
-        canvas_frame = tk.Frame(right, bg=BG)
-        canvas_frame.pack(fill="x", pady=(8, 0))
-        self.schematic = tk.Canvas(canvas_frame, width=CANVAS, height=CANVAS,
-                                   bg=CARD, highlightthickness=1,
-                                   highlightbackground="#E8D9CF")
-        self.schematic.pack(side="left")
-        self.legend_frame = tk.Frame(canvas_frame, bg=BG)
-        self.legend_frame.pack(side="left", anchor="n", padx=(10, 0))
+    def _export_button(self, parent, command):
+        return tk.Button(parent, command=command, relief="raised", bd=2,
+                         bg=theme.COLORS["primary_soft"],
+                         activebackground=theme.COLORS["primary"],
+                         fg=theme.COLORS["text"],
+                         activeforeground=theme.COLORS["surface"],
+                         font=theme.serif(10, "bold"))
+
+    def _build_schematic(self, inner):
+        self.schematic = tk.Canvas(inner, width=CANVAS, height=CANVAS,
+                                   bg=theme.COLORS["surface"],
+                                   highlightthickness=2,
+                                   highlightbackground=theme.COLORS["border"])
+        self.schematic.pack(fill="x")
+        self.legend_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
+        self.legend_frame.pack(fill="x", pady=(8, 0))
         self.legend_labels = []
         for key in ("legend_profile", "legend_rollers", "legend_envelope",
                     "legend_output"):
-            lbl = tk.Label(self.legend_frame, bg=BG, fg=TEXT, anchor="w",
-                           font=("Segoe UI", 9))
+            lbl = tk.Label(self.legend_frame, bg=theme.COLORS["surface"],
+                           fg=theme.COLORS["text"], anchor="w",
+                           font=theme.serif(9))
             lbl.pack(anchor="w")
             self.legend_labels.append(lbl)
 
-        export_frame = tk.Frame(left, bg=CARD)
-        export_frame.grid(row=13, column=0, columnspan=2, sticky="we", pady=(12, 0))
-        self.btn_dxf = tk.Button(export_frame, command=self._ask_dxf,
-                                 font=("Segoe UI", 10))
-        self.btn_fusion = tk.Button(export_frame, command=self._ask_fusion,
-                                    font=("Segoe UI", 10))
-        self.btn_inventor = tk.Button(export_frame, command=self._ask_inventor,
-                                      font=("Segoe UI", 10))
-        self.btn_dxf.pack(fill="x", pady=2)
-        self.btn_fusion.pack(fill="x", pady=2)
-        self.btn_inventor.pack(fill="x", pady=2)
+    def _build_results(self, inner):
+        self.kin_label = tk.Label(inner, bg=theme.COLORS["surface"],
+                                  fg=theme.COLORS["text"], anchor="w",
+                                  wraplength=340, justify="left",
+                                  font=theme.serif(10, "bold"))
+        self.kin_label.pack(fill="x")
+        self.checks_title = tk.Label(inner, bg=theme.COLORS["surface"],
+                                     fg=theme.COLORS["primary_strong"],
+                                     font=theme.serif(11, "bold"))
+        self.checks_title.pack(fill="x", pady=(10, 2))
+        self.checks_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
+        self.checks_frame.pack(fill="x")
+        self.guidance_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
+        self.guidance_frame.pack(fill="x")
+        self.alts_title = tk.Label(inner, bg=theme.COLORS["surface"],
+                                   fg=theme.COLORS["primary_strong"],
+                                   font=theme.serif(11, "bold"))
+        self.alts_title.pack(fill="x", pady=(10, 2))
+        self.alts_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
+        self.alts_frame.pack(fill="x")
 
-        self.status_label = tk.Label(self, bg=BG, fg=GOOD, anchor="w",
-                                     font=("Segoe UI", 10))
-        self.status_label.pack(fill="x", padx=12, pady=(0, 8))
+    def _on_results_resize(self, event):
+        wrap = max(340, event.width - 24)
+        if self.kin_label.cget("wraplength") != wrap:
+            self.kin_label.config(wraplength=wrap)
+        for lbl in self.guidance_frame.winfo_children():
+            lbl.config(wraplength=wrap)
 
     # ------------------------------------------------------------ helpers
     def set_language(self, lang):
@@ -258,7 +338,8 @@ class App(tk.Tk):
         except ValueError as exc:
             self.status_label.config(
                 text=i18n.t("error_input", self._lang, detail=str(exc)),
-                fg=BAD)
+                fg=theme.COLORS["danger"])
+            self.status_chip.config(bg=theme.COLORS["danger"])
             return
         self._design = design
         self._render(design)
@@ -271,10 +352,13 @@ class App(tk.Tk):
         if design.feasible:
             self.status_label.config(
                 text=i18n.t("status_ok", self._lang, dev=design.dev_pct),
-                fg=GOOD)
+                fg=theme.COLORS["success"])
+            self.status_chip.config(bg=theme.COLORS["success"])
         else:
             self.status_label.config(
-                text=i18n.t("status_infeasible", self._lang), fg=BAD)
+                text=i18n.t("status_infeasible", self._lang),
+                fg=theme.COLORS["danger"])
+            self.status_chip.config(bg=theme.COLORS["danger"])
 
     def _render_checks(self, design):
         for child in self.checks_frame.winfo_children():
@@ -282,29 +366,35 @@ class App(tk.Tk):
         for child in self.guidance_frame.winfo_children():
             child.destroy()
         for check in design.checks:
-            row = tk.Frame(self.checks_frame, bg=BG)
+            row = tk.Frame(self.checks_frame, bg=theme.COLORS["surface"])
             row.pack(fill="x")
-            chip = tk.Label(row, width=7, font=("Segoe UI", 9, "bold"),
-                            fg="white", bg=GOOD if check.passed else BAD)
+            chip = tk.Label(row, width=7, font=theme.serif(9, "bold"),
+                            fg=theme.COLORS["surface"],
+                            bg=theme.COLORS["success"] if check.passed
+                            else theme.COLORS["danger"])
             chip.config(text=i18n.t("check_pass" if check.passed
                                     else "check_fail", self._lang))
             chip.pack(side="left")
-            name = tk.Label(row, bg=BG, fg=TEXT, anchor="w",
-                            font=("Segoe UI", 10))
+            name = tk.Label(row, bg=theme.COLORS["surface"],
+                            fg=theme.COLORS["text"], anchor="w",
+                            font=theme.serif(10))
             name.config(text=i18n.t("check_" + check.key, self._lang))
             name.pack(side="left", padx=(8, 4))
             numbers = "  ".join(
                 "{} = {:.2f}".format(k, v) if isinstance(v, (int, float))
                 else "{} = {}".format(k, v)
                 for k, v in check.values.items())
-            numbers_lbl = tk.Label(row, bg=BG, fg="#7A6A72", anchor="w",
-                                   font=("Segoe UI", 9))
+            numbers_lbl = tk.Label(row, bg=theme.COLORS["surface"],
+                                   fg=theme.COLORS["canvas_ink"], anchor="w",
+                                   font=theme.mono(9))
             numbers_lbl.config(text=numbers)
             numbers_lbl.pack(side="left")
         for entry in design.guidance:
-            sentence = tk.Label(self.guidance_frame, bg=BG, fg=BAD, anchor="w",
-                                wraplength=620, justify="left",
-                                font=("Segoe UI", 9))
+            sentence = tk.Label(self.guidance_frame,
+                                bg=theme.COLORS["surface"],
+                                fg=theme.COLORS["danger"], anchor="w",
+                                wraplength=340, justify="left",
+                                font=theme.serif(9))
             sentence.config(text="→ " + i18n.t(entry["key"], self._lang,
                                                **entry["values"]))
             sentence.pack(fill="x")
@@ -313,16 +403,20 @@ class App(tk.Tk):
         for child in self.alts_frame.winfo_children():
             child.destroy()
         if not design.alternatives:
-            none_lbl = tk.Label(self.alts_frame, bg=BG, fg="#7A6A72",
-                                anchor="w", font=("Segoe UI", 9))
+            none_lbl = tk.Label(self.alts_frame,
+                                bg=theme.COLORS["surface"],
+                                fg=theme.COLORS["canvas_ink"],
+                                anchor="w", font=theme.serif(9))
             none_lbl.config(text=i18n.t("alt_none", self._lang))
             none_lbl.pack(fill="x")
             return
         for alt in design.alternatives:
             state = i18n.t("check_pass" if alt["failed"] is None
                            else "check_fail", self._lang)
-            row_lbl = tk.Label(self.alts_frame, bg=BG, fg=TEXT, anchor="w",
-                               font=("Segoe UI", 9))
+            row_lbl = tk.Label(self.alts_frame,
+                               bg=theme.COLORS["surface"],
+                               fg=theme.COLORS["text"], anchor="w",
+                               font=theme.serif(9))
             row_lbl.config(text=i18n.t("alt_row", self._lang, zc=alt["Zc"],
                                        dev="{:.2f}".format(alt["dev_pct"]),
                                        state=state))
@@ -331,6 +425,13 @@ class App(tk.Tk):
     def _draw_schematic(self, design):
         c = self.schematic
         c.delete("all")
+        # millimeter grid paper under the drawing
+        for gx in range(0, CANVAS + 1, GRID_STEP):
+            c.create_line(gx, 0, gx, CANVAS,
+                          fill=theme.COLORS["primary_soft"], tag="gridpaper")
+        for gy in range(0, CANVAS + 1, GRID_STEP):
+            c.create_line(0, gy, CANVAS, gy,
+                          fill=theme.COLORS["primary_soft"], tag="gridpaper")
         cx = cy = CANVAS / 2.0
         scale = (CANVAS / 2.0 - 14) / (design.D_max / 2.0)
 
@@ -342,30 +443,37 @@ class App(tk.Tk):
             pr = r * scale
             return c.create_oval(px - pr, py - pr, px + pr, py + pr, **kw)
 
-        circle(0, 0, design.D_max / 2.0, outline="#C9B8A8", width=1,
-               tag="envelope")
+        circle(0, 0, design.D_max / 2.0, outline=theme.COLORS["canvas_ink"],
+               width=1, tag="envelope")
         for k in range(72):                      # ground hatch: fixed ring
             a = 2.0 * math.pi * k / 72.0
             x1, y1 = xy((design.D_max / 2.0) * math.cos(a),
                         (design.D_max / 2.0) * math.sin(a))
             x2, y2 = xy((design.D_max / 2.0 + 4.0 / scale) * math.cos(a + 0.05),
                         (design.D_max / 2.0 + 4.0 / scale) * math.sin(a + 0.05))
-            c.create_line(x1, y1, x2, y2, fill="#C9B8A8", tag="hatch")
-        circle(0, 0, design.R, outline="#B9A79B", dash=(4, 3), tag="pitch")
+            c.create_line(x1, y1, x2, y2,
+                          fill=theme.COLORS["canvas_ink"], tag="hatch")
+        circle(0, 0, design.R, outline=theme.COLORS["border"],
+               dash=(4, 3), tag="pitch")
         for j in range(design.Zp):
             a = 2.0 * math.pi * j / design.Zp
             circle(design.R * math.cos(a), design.R * math.sin(a),
-                   design.Rr, outline=TEXT, width=1, tag="rollers")
+                   design.Rr, outline=theme.COLORS["border"], width=1,
+                   tag="rollers")
         profile = design.profile
         for k in range(len(profile)):
             x1, y1 = xy(*profile[k])
             x2, y2 = xy(*profile[(k + 1) % len(profile)])
-            c.create_line(x1, y1, x2, y2, fill=ACCENT, width=2, tag="profile")
+            c.create_line(x1, y1, x2, y2,
+                          fill=theme.COLORS["primary_strong"], width=2,
+                          tag="profile")
         for j in range(design.Z_out):
             a = 2.0 * math.pi * j / design.Z_out
             circle(design.Rd * math.cos(a), design.Rd * math.sin(a),
-                   design.hole_r, outline="#4A6FA5", width=1, tag="output")
-        circle(0, 0, design.hole_r, outline="#4A6FA5", width=1, tag="output")
+                   design.hole_r, outline=theme.COLORS["primary"], width=1,
+                   tag="output")
+        circle(0, 0, design.hole_r, outline=theme.COLORS["primary"],
+               width=1, tag="output")
 
     # ------------------------------------------------------------ exports
     def export_dxf(self, path):

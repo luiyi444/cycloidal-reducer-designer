@@ -67,6 +67,25 @@ class TestDesktop(unittest.TestCase):
         self.app.set_language("en")
         self.assertIn("Cycloidal", self.app.title_label.cget("text"))
 
+    def test_body_has_three_window_cards(self):
+        self.assertEqual(self.app.cards["params"].cget("bg"),
+                         theme.COLORS["surface"])
+        self.assertIn("Parámetros", self.app.card_titles["params"].cget("text"))
+        self.assertEqual(self.app.status_bar.cget("bg"),
+                         theme.COLORS["surface_muted"])
+
+    def test_schematic_draws_grid_paper(self):
+        self.assertGreater(len(self.app.schematic.find_withtag("gridpaper")), 100)
+
+    def test_guidance_wraps_within_column(self):
+        # i=4 en 120 mm produce guidance (ratio y output_fit): debe envolverse
+        self.app.ratio_entry.delete(0, "end")
+        self.app.ratio_entry.insert(0, "4")
+        self.app.recalculate()
+        labels = list(self.app.guidance_frame.winfo_children())
+        self.assertTrue(labels)
+        self.assertGreaterEqual(labels[0].cget("wraplength"), 340)
+
 
 if __name__ == "__main__":
     unittest.main()
