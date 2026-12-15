@@ -1,0 +1,15 @@
+# Archivos locales del propietario (decision: nunca se publican)
+log.md
+AGENTS.md
+docs/superpowers/
+
+# Material de referencia con derechos de autor
+docs/references/*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Sistema / editores
+Thumbs.db
+.DS_Store
