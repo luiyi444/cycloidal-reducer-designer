@@ -16,6 +16,9 @@ from __future__ import annotations
 
 import math
 
+import i18n
+import parts
+
 _HEADER = """' Cycloidal reducer disc - i = {i_real:.4f}, Zc = {zc} lobes.
 ' Millimeters, Y up. iLogic: paste this body into a rule. In VBA: wrap it
 ' in your own procedure and close it with End Sub, assigning objects the
@@ -26,8 +29,53 @@ Dim sk = docDef.Sketches.Add(docDef.WorkPlanes.Item(3))
 """
 
 
-def generate_inventor_snippet(design):
-    """Return the iLogic/VBA snippet for the design as a string."""
+def _part_circle_lines(design, part, T_in, coupling_reserve):
+    """One AddByCenterRadius call per circle of the part's front view."""
+    if part == "ring":
+        circles = [(0.0, 0.0, design.R + design.Rr),
+                   (0.0, 0.0, design.D_max / 2.0)]
+        for j in range(design.Zp):
+            a = 2.0 * math.pi * j / design.Zp
+            circles.append((design.R * math.cos(a),
+                            design.R * math.sin(a), 0.6 * design.Rr))
+    elif part == "carrier":
+        circles = [(0.0, 0.0, design.Rd + design.r_pin + design.t_rim),
+                   (0.0, 0.0, design.Rd / 3.0)]
+        for j in range(design.Z_out):
+            a = 2.0 * math.pi * j / design.Z_out
+            circles.append((design.Rd * math.cos(a),
+                            design.Rd * math.sin(a), design.r_pin))
+    elif part == "shaft":
+        if T_in is None:
+            raise ValueError("part='shaft' needs the input torque T_in")
+        shaft = parts.shaft_sizes(design, float(T_in),
+                                  coupling_reserve=coupling_reserve)
+        circles = [(0.0, 0.0, design.hole_r),
+                   (shaft["offset"], 0.0, shaft["d_ecc"] / 2.0),
+                   (0.0, 0.0, shaft["d_in"] / 2.0)]
+    else:
+        raise ValueError("unknown part: {}".format(part))
+    lines = ["Call sk.SketchCircles.AddByCenterRadius("
+             "tg.CreatePoint2d({:.6f}, {:.6f}), {:.6f})".format(x, y, r)
+             for x, y, r in circles]
+    out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
+    comments = ["' Coupling: " + i18n.t(key, "en", **values)
+                for key, values in out["coupling"]]
+    return comments + lines
+
+
+def generate_inventor_snippet(design, part="disc", T_in=None,
+                              coupling_reserve=None):
+    """Return the iLogic/VBA snippet for the design as a string.
+
+    part="disc" keeps the historical full-disc snippet; "ring", "carrier"
+    and "shaft" return one transmission part as front-view circles with
+    the coupling table as comments.
+    """
+    if part != "disc":
+        head = _HEADER.format(i_real=design.i_real, zc=design.Zc)
+        return head + "\n".join(
+            _part_circle_lines(design, part, T_in, coupling_reserve)) + "\n"
     step = max(1, math.ceil(len(design.profile) / 400))
     pts = design.profile[::step]
     lines = [_HEADER.format(i_real=design.i_real, zc=design.Zc)]

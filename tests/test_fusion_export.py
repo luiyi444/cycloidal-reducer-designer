@@ -3,6 +3,7 @@ import unittest
 
 import cycloid
 import fusion_export
+import parts
 
 
 class TestFusionScript(unittest.TestCase):
@@ -26,6 +27,21 @@ class TestFusionScript(unittest.TestCase):
         self.assertEqual(
             text.count(", {:.6f})".format(design.Rr)), design.Zp)
         self.assertIn("for x, y, r in ROLLERS", text)
+
+    def test_part_scripts(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        ring = fusion_export.generate_fusion_script(d, part="ring")
+        compile(ring, "ring.py", "exec")
+        self.assertEqual(ring.count("addByCenterRadius"),
+                         2 + d.Zp)   # 2 circulos + Zp pines
+        # la tabla de acople viaja como comentarios en cada export de pieza
+        self.assertIn("Coupling", ring)
+        # disco sin part= == disco con part="disc" (byte-idéntico)
+        self.assertEqual(fusion_export.generate_fusion_script(d),
+                         fusion_export.generate_fusion_script(d, part="disc"))
+        # el eje sin par: ValueError, nunca una pieza falsa
+        with self.assertRaises(ValueError):
+            fusion_export.generate_fusion_script(d, part="shaft")
 
 
 if __name__ == "__main__":

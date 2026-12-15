@@ -18,6 +18,9 @@ from __future__ import annotations
 
 import math
 
+import i18n
+import parts
+
 _TEMPLATE = """import adsk.core, adsk.fusion, traceback
 
 # Cycloidal reducer disc - i = {i_real:.4f}, Zc = {zc} lobes.
@@ -63,8 +66,88 @@ def run(context):
 """
 
 
-def generate_fusion_script(design):
-    """Return the Fusion 360 API script for the design as a string."""
+_PART_TEMPLATE = """import adsk.core, adsk.fusion, traceback
+
+# Cycloidal reducer {part_name} - i = {i_real:.4f}, Zc = {zc} lobes.
+# Millimeters, Y up. Front view of this transmission part; the coupling
+# table below states every matching dimension.
+{coupling}
+CIRCLES = [
+{circles}
+]
+
+def run(context):
+    app = adsk.core.Application.get()
+    ui = app.userInterface
+    try:
+        design = adsk.fusion.Design.cast(app.activeProduct)
+        root = design.rootComponent
+        sketch = root.sketches.add(root.xYConstructionPlane)
+        curves = sketch.sketchCurves
+        circles = curves.sketchCircles
+{calls}
+    except:
+        if ui:
+            ui.messageBox('Script failed: ' + traceback.format_exc())
+"""
+
+
+def _part_circles(design, part, T_in, coupling_reserve):
+    """(x, y, r) front-view circles for one transmission part."""
+    if part == "ring":
+        circles = [(0.0, 0.0, design.R + design.Rr),
+                   (0.0, 0.0, design.D_max / 2.0)]
+        for j in range(design.Zp):
+            a = 2.0 * math.pi * j / design.Zp
+            circles.append((design.R * math.cos(a),
+                            design.R * math.sin(a), 0.6 * design.Rr))
+        return circles
+    if part == "carrier":
+        circles = [(0.0, 0.0, design.Rd + design.r_pin + design.t_rim),
+                   (0.0, 0.0, design.Rd / 3.0)]
+        for j in range(design.Z_out):
+            a = 2.0 * math.pi * j / design.Z_out
+            circles.append((design.Rd * math.cos(a),
+                            design.Rd * math.sin(a), design.r_pin))
+        return circles
+    if part == "shaft":
+        if T_in is None:
+            raise ValueError("part='shaft' needs the input torque T_in")
+        shaft = parts.shaft_sizes(design, float(T_in),
+                                  coupling_reserve=coupling_reserve)
+        return [(0.0, 0.0, design.hole_r),
+                (shaft["offset"], 0.0, shaft["d_ecc"] / 2.0),
+                (0.0, 0.0, shaft["d_in"] / 2.0)]
+    raise ValueError("unknown part: {}".format(part))
+
+
+def _part_coupling_lines(design, T_in, coupling_reserve):
+    out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
+    return ["# Coupling: " + i18n.t(key, "en", **values)
+            for key, values in out["coupling"]]
+
+
+def generate_fusion_script(design, part="disc", T_in=None,
+                           coupling_reserve=None):
+    """Return the Fusion 360 API script for the design as a string.
+
+    part="disc" keeps the historical full-disc script; "ring", "carrier"
+    and "shaft" return one transmission part as front-view circles with
+    the coupling table as comments.
+    """
+    if part != "disc":
+        circles = _part_circles(design, part, T_in, coupling_reserve)
+        data = "\n".join("    ({:.6f}, {:.6f}, {:.6f}),".format(x, y, r)
+                         for x, y, r in circles)
+        calls = "\n".join(
+            "        circles.addByCenterRadius("
+            "adsk.core.Point3D.create({:.6f}, {:.6f}, 0.0), {:.6f})"
+            .format(x, y, r) for x, y, r in circles)
+        coupling = "\n".join(_part_coupling_lines(design, T_in,
+                                                  coupling_reserve)) + "\n"
+        return _PART_TEMPLATE.format(
+            part_name=i18n.t("part_" + part, "en"), i_real=design.i_real,
+            zc=design.Zc, circles=data, calls=calls, coupling=coupling)
     step = max(1, math.ceil(len(design.profile) / 400))
     profile = ",\n    ".join("({:.6f}, {:.6f})".format(x, y)
                              for x, y in design.profile[::step])

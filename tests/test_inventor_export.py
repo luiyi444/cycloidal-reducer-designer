@@ -3,6 +3,7 @@ import unittest
 
 import cycloid
 import inventor_export
+import parts
 
 
 class TestInventorSnippet(unittest.TestCase):
@@ -27,6 +28,24 @@ class TestInventorSnippet(unittest.TestCase):
         first = "tg.CreatePoint2d({:.6f}, 0.000000), {:.6f})".format(
             design.R, design.Rr)
         self.assertIn(first, text)   # primer rodillo en (R, 0)
+
+    def test_part_snippets(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        ring = inventor_export.generate_inventor_snippet(d, part="ring")
+        self.assertIn("CreatePoint2d", ring)
+        self.assertNotIn("AddByTwoPoints", ring)   # piezas: solo circulos
+        shaft = inventor_export.generate_inventor_snippet(d, part="shaft",
+                                                          T_in=50.0)
+        self.assertIn("CreatePoint2d", shaft)
+        self.assertIn("AddByCenterRadius", shaft)
+        self.assertNotIn("AddByTwoPoints", shaft)
+        self.assertIn("Coupling", shaft)   # tabla de acople como comentarios
+        # disco sin part= == disco con part="disc" (byte-idéntico)
+        self.assertEqual(inventor_export.generate_inventor_snippet(d),
+                         inventor_export.generate_inventor_snippet(d, part="disc"))
+        # el eje sin par: ValueError, nunca una pieza falsa
+        with self.assertRaises(ValueError):
+            inventor_export.generate_inventor_snippet(d, part="shaft")
 
 
 if __name__ == "__main__":
