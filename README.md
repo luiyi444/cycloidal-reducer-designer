@@ -51,6 +51,44 @@ Everything recalculates as you type; the decimal comma is accepted in
 every numeric field ("2,5" = 2.5). The EN/ES pill in the header switches
 the window without losing what you typed.
 
+## Using the exports
+
+The three buttons write the disc geometry you see on the schematic —
+profile, pitch, envelope, output pins — as 2D sketch data in
+millimeters. Building the solid (extrude, addendums, keyways, tolerances)
+happens in your CAD tool, starting from one of these:
+
+**DXF (`.dxf`) — universal CAD interchange.** Open it with any CAD
+(AutoCAD, Inventor, SolidWorks, FreeCAD, LibreCAD, or Fusion's
+*Insert → Insert DXF*). Each group sits on its own layer, so you can
+switch them off independently: `PROFILE` is the closed disc outline as a
+polyline, `PITCH` the disc pitch circle, `PINS` the rollers riding the
+fixed ring, `ENVELOPE` the allowed outside diameter, `OUTPUT` the output
+pin ring and hub hole. To model the disc, extrude the closed `PROFILE`
+polyline to the disc thickness.
+
+**Fusion 360 script (`.py`) — one-click sketch.** In Fusion 360 open the
+*Utilities* tab → *Add-Ins* → *Scripts and Add-Ins*, press the green `+`
+under Scripts, point it at the exported file, select it and press *Run*.
+The script draws the profile as a fitted spline plus the pitch, envelope
+and output circles as construction geometry, in the active design. The
+spline ships open on purpose — Fusion fits a closed loop poorly through
+hundreds of points — so close it in the sketch (a coincident constraint
+between the first and last points, or a quick trim) before extruding.
+If you prefer zero cleanup, insert the DXF instead.
+
+**Inventor snippet (`.txt`) — iLogic rule.** With a part document open,
+open the iLogic browser (Manage tab → *Add Rule*), paste the snippet
+body and run the rule. It draws the closed profile polygon and the
+pitch, envelope and output circles on the third origin work plane (XY)
+of the active document. The body is plain VB.NET for iLogic; VBA users
+should wrap it in their own `Sub … End Sub` and re-add VBA's object
+assignment (`Set`), which the snippet deliberately omits.
+
+All three subsample the profile to at most 400 points — visually
+identical to the 720-point preview, light enough to keep CAD sketches
+fast. The export always reflects the design currently on screen.
+
 ## Reference case
 
 i = 25, D_max = 120 → Zc = 25, Zp = 26, R = 50.0 mm, Rr = 4.0 mm,
