@@ -1,6 +1,56 @@
-"""Generates an Inventor iLogic/VBA snippet for the cycloidal profile.
+"""Inventor snippet generator: iLogic/VBA body that draws the disc.
 
-Draws the working profile as a sketch polyline plus reference circles, to
-paste into an iLogic rule or the VBA editor. The DXF export remains the
-universal path; this snippet is a convenience for Inventor-first users.
+generate_inventor_snippet(design) returns a body meant to be pasted into
+an iLogic rule (which wraps it automatically) or into a VBA procedure the
+user declares. It chains the profile polygon with SketchLines.AddByTwoPoints
+over TransientGeometry.CreatePoint2d literals and adds the pitch,
+envelope, output and output-pin circles with SketchCircles.AddByCenterRadius.
+
+Same subsampling as the Fusion generator: at most 400 points, first point
+always kept, loop closed by joining the last point back to the first.
 """
+from __future__ import annotations
+
+import math
+
+_HEADER = """' Cycloidal reducer disc - i = {i_real:.4f}, Zc = {zc} lobes.
+' Millimeters, Y up. iLogic: paste this body into a rule. In VBA, paste
+' it inside your own procedure and close it with End Sub.
+Dim tg As Object
+Set tg = ThisApplication.TransientGeometry
+Dim docDef As Object
+Set docDef = ThisApplication.ActiveDocument.ComponentDefinition
+Dim sk As Object
+Set sk = docDef.Sketches.Add(docDef.WorkPlanes(3))
+"""
+
+
+def generate_inventor_snippet(design):
+    """Return the iLogic/VBA snippet for the design as a string."""
+    step = max(1, math.ceil(len(design.profile) / 400))
+    pts = design.profile[::step]
+    lines = [_HEADER.format(i_real=design.i_real, zc=design.Zc)]
+    for i in range(len(pts)):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % len(pts)]
+        lines.append(
+            "Call sk.SketchLines.AddByTwoPoints("
+            "tg.CreatePoint2d({:.6f}, {:.6f}), "
+            "tg.CreatePoint2d({:.6f}, {:.6f}))".format(x1, y1, x2, y2))
+    lines.append("Call sk.SketchCircles.AddByCenterRadius("
+                 "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
+                 .format(design.R))
+    lines.append("Call sk.SketchCircles.AddByCenterRadius("
+                 "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
+                 .format(design.D_max / 2.0))
+    lines.append("Call sk.SketchCircles.AddByCenterRadius("
+                 "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
+                 .format(design.Rd))
+    for j in range(design.Z_out):
+        a = 2.0 * math.pi * j / design.Z_out
+        lines.append(
+            "Call sk.SketchCircles.AddByCenterRadius("
+            "tg.CreatePoint2d({:.6f}, {:.6f}), {:.6f})".format(
+                design.Rd * math.cos(a), design.Rd * math.sin(a),
+                design.hole_r))
+    return "\n".join(lines) + "\n"
