@@ -79,6 +79,23 @@ STRINGS = {
         "status_infeasible": "Infeasible: read the checks and the guidance",
         "alt_row": "Zc = {zc} - deviation {dev} % - {state}",
         "alt_none": "No alternatives in range",
+        "section_schematic": "Schematic",
+        "rv_guide_title": "How the RV mode works",
+        "rv_guide_body": "Two cascaded stages: a front planetary train "
+                         "(ring fixed, sun in, carrier out) with "
+                         "i1 = 1 + Zr/Zs, driving the cycloidal disc, "
+                         "which multiplies by Zc. Total: i = i1 * Zc.\n"
+                         "You enter the total i and D_max - the advanced "
+                         "fields of the single mode do not apply here.\n"
+                         "The solver sweeps Zc downward for the split that "
+                         "fits the envelope and the tolerance, then solves "
+                         "the front stage with standard modules.\n"
+                         "Use it for i above ~30: a single stage tops out "
+                         "at Zc = 87. No solution? Raise D_max or relax "
+                         "the tolerance.",
+        "front_table_title": "Front planetary stage",
+        "front_table_row": "Zs = {zs}   Zpp = {zpp}   Zr = {zr}   "
+                           "m = {m} mm   i1 = {i1}   D_ext = {dext} mm",
         "legend_rollers": "Rollers on the fixed ring",
         "legend_profile": "Disc working profile",
         "legend_output": "Output pin ring",
@@ -161,6 +178,23 @@ STRINGS = {
         "status_infeasible": "Inviable: lee los checks y la guía",
         "alt_row": "Zc = {zc} - desviación {dev} % - {state}",
         "alt_none": "Sin alternativas en el rango",
+        "section_schematic": "Esquema",
+        "rv_guide_title": "Cómo funciona el modo RV",
+        "rv_guide_body": "Dos etapas en cascada: un tren planetario frontal "
+                         "(anillo fijo, sol entra, portasale) con "
+                         "i1 = 1 + Zr/Zs que arrastra el disco cicloidal, "
+                         "el cual multiplica por Zc. Total: i = i1 * Zc.\n"
+                         "Entras i total y D_max - los avanzados del modo "
+                         "simple no aplican aquí.\n"
+                         "El solver barre Zc hacia abajo buscando el reparto "
+                         "que cumple envolvente y tolerancia, y resuelve la "
+                         "etapa frontal con módulos estándar.\n"
+                         "Úsalo para i mayores de ~30: una etapa sola topa "
+                         "con Zc = 87. ¿Sin solución? Sube D_max o relaja "
+                         "la tolerancia.",
+        "front_table_title": "Etapa planetaria frontal",
+        "front_table_row": "Zs = {zs}   Zpp = {zpp}   Zr = {zr}   "
+                           "m = {m} mm   i1 = {i1}   D_ext = {dext} mm",
         "legend_rollers": "Rodillos sobre el anillo fijo",
         "legend_profile": "Perfil de trabajo del disco",
         "legend_output": "Corona de pines de salida",

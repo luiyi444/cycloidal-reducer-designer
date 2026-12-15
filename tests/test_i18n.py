@@ -29,6 +29,19 @@ class TestI18n(unittest.TestCase):
         for key in ("app_title", "field_ratio", "legend_fixed", "error_input"):
             self.assertIn(key, i18n.STRINGS["en"])
 
+    def test_rv_guide_keys_exist_and_format(self):
+        for lang in ("en", "es"):
+            title = i18n.t("rv_guide_title", lang)
+            body = i18n.t("rv_guide_body", lang)
+            self.assertTrue(title)
+            self.assertIn("i1", body)
+            row = i18n.t("front_table_row", lang, zs=28, zpp=17, zr=62,
+                         m="1.50", i1="3.214", dext="96.8")
+            self.assertIn("28", row)
+        for key in ("section_schematic", "front_table_title"):
+            self.assertIn(key, i18n.STRINGS["en"])
+            self.assertIn(key, i18n.STRINGS["es"])
+
 
 if __name__ == "__main__":
     unittest.main()
