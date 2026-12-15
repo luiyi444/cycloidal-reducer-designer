@@ -249,7 +249,8 @@ class App(tk.Tk):
         export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
         export_frame.grid(row=15, column=0, columnspan=2,
                           sticky="we", pady=(14, 0))
-        self._PART_VALUES = ("disc", "ring", "carrier", "shaft", "all")
+        self._PART_VALUES = ("disc", "ring", "carrier", "pinplate", "shaft",
+                             "all")
         self.part_var = tk.StringVar(value="disc")
         self.part_display_var = tk.StringVar(
             value=i18n.t("part_disc", self._lang))
@@ -615,6 +616,11 @@ class App(tk.Tk):
                            inner_r=p["ring"]["inner_r"],
                            outer_r=p["ring"]["outer_r"], z=design.Zp,
                            pin_r=p["ring"]["pin_r"]))
+        rows.append(i18n.t("parts_pinplate_line", self._lang,
+                           plate_r=p["pin_plate"]["plate_r"],
+                           bore_r=p["pin_plate"]["bore_r"],
+                           z=design.Zp, pin_r=p["pin_plate"]["pin_r"],
+                           pcd=design.R))
         if p["shaft"] is not None:
             s = p["shaft"]
             rows.append(i18n.t("parts_shaft_line", self._lang,
@@ -715,7 +721,8 @@ class App(tk.Tk):
         if part == "all":
             base, ext = os.path.splitext(path)
             for suffix, value in (("disc", "disc"), ("ring", "ring"),
-                                  ("carrier", "carrier"), ("shaft", "shaft")):
+                                  ("carrier", "carrier"),
+                                  ("pinplate", "pinplate"), ("shaft", "shaft")):
                 dxf.write_dxf(base + "_" + suffix + ext, self._design,
                               part=value, T_in=torque,
                               coupling_reserve=reserve)
@@ -732,7 +739,8 @@ class App(tk.Tk):
         if part == "all":
             base, ext = os.path.splitext(path)
             for suffix, value in (("disc", "disc"), ("ring", "ring"),
-                                  ("carrier", "carrier"), ("shaft", "shaft")):
+                                  ("carrier", "carrier"),
+                                  ("pinplate", "pinplate"), ("shaft", "shaft")):
                 text = fusion_export.generate_fusion_script(
                     self._design, part=value, T_in=torque,
                     coupling_reserve=reserve)
@@ -751,7 +759,8 @@ class App(tk.Tk):
         if part == "all":
             base, ext = os.path.splitext(path)
             for suffix, value in (("disc", "disc"), ("ring", "ring"),
-                                  ("carrier", "carrier"), ("shaft", "shaft")):
+                                  ("carrier", "carrier"),
+                                  ("pinplate", "pinplate"), ("shaft", "shaft")):
                 text = inventor_export.generate_inventor_snippet(
                     self._design, part=value, T_in=torque,
                     coupling_reserve=reserve)

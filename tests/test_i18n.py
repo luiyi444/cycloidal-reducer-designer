@@ -50,7 +50,8 @@ class TestI18n(unittest.TestCase):
                 "coupling_journal", "coupling_stub", "field_torque",
                 "field_reserve", "check_bore_fit", "check_journal_covers",
                 "check_journal_torsion", "guidance_bore_fit",
-                "guidance_journal_small", "guidance_journal_torsion")
+                "guidance_journal_small", "guidance_journal_torsion",
+                "part_pinplate", "parts_pinplate_line")
         for key in keys:
             self.assertIn(key, i18n.STRINGS["en"], key)
             self.assertIn(key, i18n.STRINGS["es"], key)
@@ -65,6 +66,9 @@ class TestI18n(unittest.TestCase):
         self.assertIn("7.4", bore)
         guidance = i18n.t("guidance_bore_fit", "es", d_bore=14.81, d_ecc=18.53)
         self.assertTrue(guidance.strip())
+        line = i18n.t("parts_pinplate_line", "en", plate_r=58.4, bore_r=19.62,
+                      z=26, pin_r=2.4, pcd=50.0)
+        self.assertIn("58.40", line)
 
 
 if __name__ == "__main__":

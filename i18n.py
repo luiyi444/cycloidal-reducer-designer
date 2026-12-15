@@ -76,6 +76,7 @@ STRINGS = {
         "part_disc": "Cycloid disc",
         "part_ring": "Fixed ring",
         "part_carrier": "Output carrier",
+        "part_pinplate": "Roller pin plate",
         "part_shaft": "Eccentric input shaft",
         "part_all": "All parts",
         "parts_no_torque": "Enter the input torque (Advanced) to size "
@@ -88,6 +89,9 @@ STRINGS = {
                               "{z} pins of {pin_r:.2f} mm at {pcd:.2f} mm",
         "parts_ring_line": "Fixed ring: bore {inner_r:.2f} mm, outside "
                            "{outer_r:.2f} mm, {z} rollers of {pin_r:.2f} mm",
+        "parts_pinplate_line": "Roller pin plate: plate {plate_r:.2f} mm, "
+                               "bore {bore_r:.2f} mm, {z} pins of "
+                               "{pin_r:.2f} mm at {pcd:.2f} mm",
         "parts_coupling_title": "Coupling table (user-designed coupling)",
         "coupling_bore": "Disc bore: {d:.2f} mm dia (R {r:.2f})",
         "coupling_bearing": "Eccentric bearing: ID {idd:.2f} mm, "
@@ -216,6 +220,7 @@ STRINGS = {
         "part_disc": "Disco cicloidal",
         "part_ring": "Corona fija",
         "part_carrier": "Portasalidas",
+        "part_pinplate": "Placa de pines de rodillos",
         "part_shaft": "Eje excéntrico de entrada",
         "part_all": "Todas las piezas",
         "parts_no_torque": "Introduce el par de entrada (Avanzado) para "
@@ -229,6 +234,9 @@ STRINGS = {
         "parts_ring_line": "Corona fija: interior {inner_r:.2f} mm, "
                            "exterior {outer_r:.2f} mm, {z} rodillos de "
                            "{pin_r:.2f} mm",
+        "parts_pinplate_line": "Placa de pines de rodillos: placa "
+                               "{plate_r:.2f} mm, taladro {bore_r:.2f} mm, "
+                               "{z} pines de {pin_r:.2f} mm a {pcd:.2f} mm",
         "parts_coupling_title": "Tabla de acople (acople a diseño del usuario)",
         "coupling_bore": "Taladro del disco: {d:.2f} mm de diámetro "
                          "(R {r:.2f})",

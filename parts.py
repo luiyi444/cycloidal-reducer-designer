@@ -81,6 +81,20 @@ def _ring(design):
             "pin_r": pin_r, "pin_r_pos": design.R, "pins": pins}
 
 
+def _pin_plate(design):
+    """Plate that carries the ring's rollers: same pin-plate construction
+    as the output carrier, bolted to the ring's face. Its central bore
+    clears the orbiting disc (the disc bore envelope swept by e)."""
+    pin_r = 0.6 * design.Rr
+    pins = []
+    for k in range(design.Zp):
+        a = 2.0 * math.pi * k / design.Zp
+        pins.append((design.R * math.cos(a), design.R * math.sin(a), pin_r))
+    return {"plate_r": design.R + pin_r + design.t_rim,
+            "bore_r": design.hole_r + design.e,
+            "pin_r": pin_r, "pin_r_pos": design.R, "pins": pins}
+
+
 def _coupling_table(design, shaft):
     """(key, values) rows the UI and every export attach to each part."""
     rows = [("coupling_bore", {"d": 2.0 * design.hole_r, "r": design.hole_r})]
@@ -174,5 +188,6 @@ def build_parts(design, T_in=None, coupling_reserve=None, c_bear=None,
                 key, values = _GUIDANCE_KEY[check.key]
                 guidance.append((key, values(check, shaft)))
     return {"shaft": shaft, "carrier": _carrier(design), "ring": _ring(design),
+            "pin_plate": _pin_plate(design),
             "checks": checks, "coupling": _coupling_table(design, shaft),
             "guidance": guidance}

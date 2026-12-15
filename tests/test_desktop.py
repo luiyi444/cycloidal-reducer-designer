@@ -231,15 +231,17 @@ class TestPartsUI(unittest.TestCase):
         self.assertIn("AddByCenterRadius", text)
         self.assertNotIn("AddByTwoPoints", text)  # eje: sin spline del perfil
 
-    def test_all_export_writes_four_files(self):
+    def test_all_export_writes_five_files(self):
         tmp = tempfile.mkdtemp()
         self.app.part_var.set("all")
+        self.assertIn("pinplate", self.app._PART_VALUES)
         self.app.torque_entry.insert(0, "10")
         self.app.recalculate()
         self.app.export_dxf(os.path.join(tmp, "kit.dxf"))
         written = sorted(os.listdir(tmp))
         self.assertEqual(written, ["kit_carrier.dxf", "kit_disc.dxf",
-                                   "kit_ring.dxf", "kit_shaft.dxf"])
+                                   "kit_pinplate.dxf", "kit_ring.dxf",
+                                   "kit_shaft.dxf"])
         self.assertIn("PROFILE", open(os.path.join(tmp, "kit_disc.dxf"),
                                       encoding="ascii").read())
         self.assertIn("JOURNAL", open(os.path.join(tmp, "kit_shaft.dxf"),

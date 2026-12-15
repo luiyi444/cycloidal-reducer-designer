@@ -89,6 +89,18 @@ class TestParts(unittest.TestCase):
         self.assertIsNone(p["shaft"])
         self.assertEqual(p["checks"], [])
 
+    def test_pin_plate_geometry(self):
+        p = parts.build_parts(self.d, None)   # no depende del par
+        pp = p["pin_plate"]
+        self.assertAlmostEqual(pp["plate_r"],
+                               self.d.R + 0.6 * self.d.Rr + self.d.t_rim,
+                               places=6)
+        # el taladro central despeja el barrido del disco orbitante
+        self.assertAlmostEqual(pp["bore_r"], self.d.hole_r + self.d.e,
+                               places=6)
+        self.assertEqual(len(pp["pins"]), self.d.Zp)
+        self.assertAlmostEqual(pp["pins"][0][2], 0.6 * self.d.Rr, places=6)
+
 
 if __name__ == "__main__":
     unittest.main()

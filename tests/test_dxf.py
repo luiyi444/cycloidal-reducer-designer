@@ -33,6 +33,15 @@ class TestDxf(unittest.TestCase):
         self.assertIn("AC1009", text)
         self.assertIn("$INSUNITS", text)
 
+    def test_disc_bore_circle(self):
+        design = cycloid.solve_single(25.0, 120.0)
+        path = os.path.join(tempfile.mkdtemp(), "bore.dxf")
+        dxf.write_dxf(path, design)
+        data = dxf.read_dxf(path)
+        bores = [r for l, _x, _y, r in data["circles"] if l == "BORE"]
+        self.assertEqual(len(bores), 1)
+        self.assertAlmostEqual(bores[0], design.hole_r, places=4)
+
 
 class TestPartDxf(unittest.TestCase):
     def setUp(self):
@@ -94,6 +103,18 @@ class TestPartDxf(unittest.TestCase):
         self.assertAlmostEqual(p["ring"]["outer_r"], max(ring_circles), places=4)
         pins = [c for c in data["circles"] if c[0] == "RINGPINS"]
         self.assertEqual(len(pins), self.d.Zp)
+
+    def test_pin_plate_export(self):
+        pp = parts.build_parts(self.d, None)["pin_plate"]
+        path = os.path.join(self.tmp, "pinplate.dxf")
+        dxf.write_dxf(path, self.d, part="pinplate")
+        data = dxf.read_dxf(path)
+        self.assertIn("PINPLATE", data["layers"])
+        pins = [c for c in data["circles"] if c[0] == "PINPLATEPINS"]
+        self.assertEqual(len(pins), self.d.Zp)
+        plate = [r for l, _x, _y, r in data["circles"] if l == "PINPLATE"]
+        self.assertAlmostEqual(max(plate), pp["plate_r"], places=4)
+        self.assertAlmostEqual(min(plate), pp["bore_r"], places=4)
 
 
 if __name__ == "__main__":

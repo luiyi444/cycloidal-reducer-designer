@@ -12,11 +12,12 @@ import math
 import i18n
 import parts
 
-LAYERS = ("PROFILE", "PITCH", "PINS", "ENVELOPE", "OUTPUT")
+LAYERS = ("PROFILE", "PITCH", "PINS", "ENVELOPE", "OUTPUT", "BORE")
 
 _PART_LAYERS = {
     "ring": ("RING", "RINGPINS"),
     "carrier": ("CARRIER", "CARRIERPINS"),
+    "pinplate": ("PINPLATE", "PINPLATEPINS"),
     "shaft": ("SHAFT", "JOURNAL", "BEARING"),
 }
 
@@ -88,6 +89,7 @@ def _write_disc(path, design):
         _circle(out, "PINS", design.R * math.cos(a), design.R * math.sin(a),
                 design.Rr)
     _circle(out, "ENVELOPE", 0.0, 0.0, design.D_max / 2.0)
+    _circle(out, "BORE", 0.0, 0.0, design.hole_r)
     _circle(out, "OUTPUT", 0.0, 0.0, design.Rd)
     for j in range(design.Z_out):
         a = 2.0 * math.pi * j / design.Z_out
@@ -136,6 +138,14 @@ def _write_part(path, design, part, T_in, coupling_reserve):
             a = 2.0 * math.pi * j / design.Z_out
             _circle(out, "CARRIERPINS", design.Rd * math.cos(a),
                     design.Rd * math.sin(a), design.r_pin)
+    elif part == "pinplate":
+        pp = p["pin_plate"]
+        _circle(out, "PINPLATE", 0.0, 0.0, pp["plate_r"])
+        _circle(out, "PINPLATE", 0.0, 0.0, pp["bore_r"])
+        for j in range(design.Zp):
+            a = 2.0 * math.pi * j / design.Zp
+            _circle(out, "PINPLATEPINS", design.R * math.cos(a),
+                    design.R * math.sin(a), pp["pin_r"])
     else:
         shaft = p["shaft"]
         _circle(out, "BEARING", 0.0, 0.0, design.hole_r)

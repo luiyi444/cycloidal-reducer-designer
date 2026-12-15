@@ -31,6 +31,7 @@ PROFILE = [
 PITCH_R = {pitch_r:.6f}
 ENVELOPE_R = {envelope_r:.6f}
 OUTPUT_R = {output_r:.6f}
+BORE_R = {bore_r:.6f}
 PIN_HOLES = [
     {holes},
 ]
@@ -56,6 +57,7 @@ def run(context):
         circles.addByCenterRadius(center, PITCH_R)
         circles.addByCenterRadius(center, ENVELOPE_R)
         circles.addByCenterRadius(center, OUTPUT_R)
+        circles.addByCenterRadius(center, BORE_R)
         for x, y, r in PIN_HOLES:
             circles.addByCenterRadius(adsk.core.Point3D.create(x, y, 0.0), r)
         for x, y, r in ROLLERS:
@@ -115,6 +117,13 @@ def _part_geometry(design, part, T_in, coupling_reserve):
             a = 2.0 * math.pi * j / design.Z_out
             circles.append((design.Rd * math.cos(a),
                             design.Rd * math.sin(a), design.r_pin))
+    elif part == "pinplate":
+        pp = out["pin_plate"]
+        circles = [(0.0, 0.0, pp["plate_r"]), (0.0, 0.0, pp["bore_r"])]
+        for j in range(design.Zp):
+            a = 2.0 * math.pi * j / design.Zp
+            circles.append((design.R * math.cos(a),
+                            design.R * math.sin(a), pp["pin_r"]))
     else:
         raise ValueError("unknown part: {}".format(part))
     return circles, out["coupling"]
@@ -161,4 +170,4 @@ def generate_fusion_script(design, part="disc", T_in=None,
     return _TEMPLATE.format(profile=profile, holes=holes, rollers=rollers,
                             i_real=design.i_real, zc=design.Zc,
                             pitch_r=design.R, envelope_r=design.D_max / 2.0,
-                            output_r=design.Rd)
+                            output_r=design.Rd, bore_r=design.hole_r)

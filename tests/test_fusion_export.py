@@ -47,6 +47,19 @@ class TestFusionScript(unittest.TestCase):
         with self.assertRaises(ValueError):
             fusion_export.generate_fusion_script(d2, part="shaft", T_in=400.0)
 
+    def test_disc_script_draws_bearing_bore(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        text = fusion_export.generate_fusion_script(d)
+        compile(text, "disc.py", "exec")
+        self.assertIn("BORE_R", text)
+
+    def test_pin_plate_script(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        text = fusion_export.generate_fusion_script(d, part="pinplate")
+        compile(text, "pinplate.py", "exec")
+        self.assertEqual(text.count("addByCenterRadius"), 2 + d.Zp)
+        self.assertIn("Coupling", text)
+
 
 if __name__ == "__main__":
     unittest.main()

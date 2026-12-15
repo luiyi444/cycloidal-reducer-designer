@@ -53,6 +53,19 @@ class TestInventorSnippet(unittest.TestCase):
             inventor_export.generate_inventor_snippet(bad, part="shaft",
                                                       T_in=50.0)
 
+    def test_disc_snippet_draws_bearing_bore(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        text = inventor_export.generate_inventor_snippet(d)
+        bore = "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})".format(d.hole_r)
+        self.assertIn(bore, text)
+
+    def test_pin_plate_snippet(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        text = inventor_export.generate_inventor_snippet(d, part="pinplate")
+        self.assertNotIn("AddByTwoPoints", text)
+        self.assertIn("Coupling", text)
+        self.assertEqual(text.count("AddByCenterRadius"), 2 + d.Zp)
+
 
 if __name__ == "__main__":
     unittest.main()

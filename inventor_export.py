@@ -55,6 +55,13 @@ def _part_circle_lines(design, part, T_in, coupling_reserve):
                 a = 2.0 * math.pi * j / design.Z_out
                 circles.append((design.Rd * math.cos(a),
                                 design.Rd * math.sin(a), design.r_pin))
+        elif part == "pinplate":
+            pp = out["pin_plate"]
+            circles = [(0.0, 0.0, pp["plate_r"]), (0.0, 0.0, pp["bore_r"])]
+            for j in range(design.Zp):
+                a = 2.0 * math.pi * j / design.Zp
+                circles.append((design.R * math.cos(a),
+                                design.R * math.sin(a), pp["pin_r"]))
         else:
             raise ValueError("unknown part: {}".format(part))
         coupling = out["coupling"]
@@ -94,6 +101,10 @@ def generate_inventor_snippet(design, part="disc", T_in=None,
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
                  "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
                  .format(design.D_max / 2.0))
+    lines.append("' eccentric bearing bore in the disc")
+    lines.append("Call sk.SketchCircles.AddByCenterRadius("
+                 "tg.CreatePoint2d(0.000000, 0.000000), {:.6f})"
+                 .format(design.hole_r))
     lines.append("' rollers on the fixed ring")
     for j in range(design.Zp):
         a = 2.0 * math.pi * j / design.Zp

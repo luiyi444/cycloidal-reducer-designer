@@ -63,16 +63,17 @@ happens in your CAD tool, starting from one of these:
 *Insert → Insert DXF*). Each group sits on its own layer, so you can
 switch them off independently: `PROFILE` is the closed disc outline as a
 polyline, `PITCH` the disc pitch circle, `PINS` the rollers riding the
-fixed ring, `ENVELOPE` the allowed outside diameter, `OUTPUT` the output
-pin ring and hub hole. To model the disc, extrude the closed `PROFILE`
-polyline to the disc thickness.
+fixed ring, `ENVELOPE` the allowed outside diameter, `BORE` the central
+bearing bore, and `OUTPUT` the output-pin pitch circle plus the pin
+holes. To model the disc, extrude the closed `PROFILE` polyline, cut the
+`OUTPUT` holes and the `BORE` circle, all to the disc thickness.
 
 **Fusion 360 script (`.py`) — one-click sketch.** In Fusion 360 open the
 *Utilities* tab → *Add-Ins* → *Scripts and Add-Ins*, press the green `+`
 under Scripts, point it at the exported file, select it and press *Run*.
-The script draws the profile as a fitted spline plus the pitch, envelope
-and output circles as construction geometry, the fixed-ring rollers and
-the output pin holes, in the active design. The spline ships open on
+The script draws the profile as a fitted spline plus the pitch, envelope,
+output and bearing-bore circles as construction geometry, the fixed-ring
+rollers and the output pin holes, in the active design. The spline ships open on
 purpose — Fusion fits a closed loop poorly through hundreds of points —
 so close it in the sketch (a coincident constraint between the first and
 last points, or a quick trim) before extruding. If you prefer zero
@@ -80,8 +81,8 @@ cleanup, insert the DXF instead.
 
 **Inventor snippet (`.txt`) — iLogic rule.** With a part document open,
 open the iLogic browser (Manage tab → *Add Rule*), paste the snippet
-body and run the rule. It draws the closed profile polygon, the pitch,
-envelope and output circles, the fixed-ring rollers and the output pin
+body and run the rule. It draws the closed profile polygon, the pitch, envelope, output and
+bearing-bore circles, the fixed-ring rollers and the output pin
 holes on the third origin work plane (XY) of the active document. The
 body is plain VB.NET for iLogic; VBA users should wrap it in their own
 `Sub … End Sub` and re-add VBA's object assignment (`Set`), which the
@@ -94,7 +95,7 @@ fast. The export always reflects the design currently on screen.
 ## Transmission parts
 
 A cycloidal reducer is more than its disc. With an input torque given
-(Advanced → *Input torque T*), the program sizes the three parts around
+(Advanced → *Input torque T*), the program sizes the four parts around
 the disc so the set assembles into a working transmission:
 
 | Part | What it is | Geometry the program gives you |
@@ -102,6 +103,7 @@ the disc so the set assembles into a working transmission:
 | Eccentric input shaft | Carries the motor torque into the disc | Stub Ø `d_in`, eccentric journal Ø `d_ecc` offset by `e`, bearing seat, reserved coupling stub |
 | Output carrier | Takes the disc's rotation to the output shaft | Plate, `Z_out` output pins of radius `r_pin` on the pin circle `Rd`, central hub bore of radius `Rd/3` |
 | Fixed ring | The hatched ring the rollers ride in | Bore radius `R + Rr`, outside radius `D_max/2`, `Zp` roller pins of radius `0.6·Rr` on the pitch circle |
+| Roller pin plate | Carries the ring's rollers, bolted to the ring's face | Plate of radius `R + 0.6·Rr + t_rim`, `Zp` roller pins of radius `0.6·Rr` on the pitch circle `R`, central bore of radius `hole_r + e` |
 
 The shaft is sized as a solid shaft in pure torsion at the eccentric
 stage: `T_ecc = T_in` for a single stage, `T_ecc = T_in · i1_real` when a
@@ -131,6 +133,9 @@ of the Parts section: disc bore (Ø and radius), eccentric bearing
 
 - *Fixed ring* — two concentric circles (`RING`) plus the `Zp` roller-pin
   pattern (`RINGPINS`, radius `0.6·Rr` on the pitch circle).
+- *Roller pin plate* — the plate that carries those roller pins
+  (`PINPLATE`, with its `Zp` pins on `PINPLATEPINS`), bolted to the
+  ring's face.
 - *Output carrier* — plate and hub bore (`CARRIER`) plus the `Z_out`
   output pins (`CARRIERPINS`).
 - *Eccentric input shaft* — front view (`BEARING` bore envelope,
@@ -139,9 +144,9 @@ of the Parts section: disc bore (Ø and radius), eccentric bearing
   stub lengths as rectangles. Requires a positive input torque, an
   eccentric stage, and every coupling check passing — otherwise the
   export refuses rather than write a shaft that cannot be assembled.
-- *All parts* — writes four files next to the chosen path, suffixed
-  `_disc`, `_ring`, `_carrier` and `_shaft`. The shaft obeys the same
-  refusal rule, so the kit exports only when it assembles.
+- *All parts* — writes five files next to the chosen path, suffixed
+  `_disc`, `_ring`, `_carrier`, `_pinplate` and `_shaft`. The shaft obeys
+  the same refusal rule, so the kit exports only when it assembles.
 
 Every per-part file carries the coupling table as comments (DXF code
 999, `#` in Fusion, `'` in Inventor), so the dimensions survive even if
@@ -156,8 +161,8 @@ geometry; thicknesses and widths are your call unless the coupling table
 states them. The rule that avoids most confusion: **a closed polyline or
 an outer circle is material to extrude; circles in a `*PINS` group,
 `BEARING`, `PITCH` or `ENVELOPE` are features to cut or references to
-check against.** The one genuinely counter-intuitive part is the shaft,
-treated last. All numbers below are the reference case (i = 25,
+check against.** The one genuinely counter-intuitive part is the
+eccentric shaft. All numbers below are the reference case (i = 25,
 D_max = 120, T = 10 N·m, every check passing).
 
 ### Cycloid disc
@@ -170,10 +175,8 @@ D_max = 120, T = 10 N·m, every check passing).
    the carrier pins roll inside them. The bare `OUTPUT` circle at the
    center (radius `Rd`) is only the hole pattern's pitch — reference,
    do not cut it.
-3. Bore the central hole for the eccentric bearing: Ø `2·hole_r` =
-   14.81 mm, through. This one is not drawn in the disc sketch (the disc
-   export keeps its historical content) — take it from the coupling
-   table.
+3. Cut the central hole for the eccentric bearing: the `BORE` circle,
+   Ø `2·hole_r` = 14.81 mm, through.
 4. Do not extrude `PITCH` (pitch circle), `PINS` (the `Zp` rollers —
    they belong to the ring side) or `ENVELOPE` (allowed outside
    diameter).
@@ -227,12 +230,30 @@ comments inside the file.
    `R` = 50 mm, `Zp` = 26 of them) are the **roller-pin pattern**, not
    features to cut in the annulus. At the roller plane the ring has no
    material inside its bore — the disc lobes sweep through there — so
-   the rollers ride on pins carried by a small pin plate bolted to the
-   ring, the same pin-plate construction as the output carrier.
-   Extrude this pattern as pins (Ø `1.2·Rr` = 4.80 mm) on that plate and
-   fit roller sleeves of Ø `2·Rr` = 8.00 mm over them: the sleeve
-   outside diameter is the rolling surface the disc profile was
-   generated against.
+   the rollers ride on pins carried by the roller pin plate (next
+   section), bolted to the ring's face.
+
+### Roller pin plate
+
+The fixed ring cannot hold its own rollers: at the roller plane every
+millimeter inside the bore belongs to the disc's sweep. The pins
+therefore stand on their own plate, bolted to the ring's face — the same
+pin-plate construction as the output carrier, on the ring's side.
+
+1. Extrude the outer `PINPLATE` circle (Ø `2·(R + 0.6·Rr + t_rim)` =
+   116.80 mm) to your plate thickness.
+2. Extrude the `PINPLATEPINS` circles (radius `0.6·Rr` = 2.40 mm at
+   radius `R` = 50 mm, 26 of them) as **pins protruding from the face
+   that meets the ring** — long enough to reach the roller plane and
+   carry the roller sleeves across the disc thickness.
+3. Cut the small `PINPLATE` circle (radius `hole_r + e` = 9.81 mm,
+   Ø 19.62 mm) through as the central bore. Its radius is the disc bore
+   envelope swept by the orbit (`hole_r + e`), so it clears the spinning
+   input shaft and its eccentric journal.
+
+Fit roller sleeves of Ø `2·Rr` = 8.00 mm over the pins: the sleeve
+outside diameter is the rolling surface the disc profile was generated
+against, and the pin (Ø `1.2·Rr` = 4.80 mm) is the sleeve's spindle.
 
 ## Reference case
 
