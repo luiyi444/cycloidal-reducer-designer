@@ -5,6 +5,7 @@ import unittest
 
 import desktop
 import theme
+import tkinter as tk
 
 
 class TestDesktop(unittest.TestCase):
@@ -85,6 +86,37 @@ class TestDesktop(unittest.TestCase):
         labels = list(self.app.guidance_frame.winfo_children())
         self.assertTrue(labels)
         self.assertGreaterEqual(labels[0].cget("wraplength"), 340)
+
+    def test_rv_guide_visible_only_in_rv_mode(self):
+        # grid_info() es {} tras grid_remove y truthy cuando esta en la malla
+        self.assertFalse(self.app.rv_guide.grid_info())
+        self.app.set_mode("rv")
+        self.assertTrue(self.app.rv_guide.grid_info())
+        self.app.set_mode("cycloid")
+        self.assertFalse(self.app.rv_guide.grid_info())
+
+    def test_rv_guide_survives_repeated_toggles_and_language_switch(self):
+        for _ in range(3):
+            self.app.set_mode("rv")
+            self.app.set_mode("cycloid")
+        self.app.set_mode("rv")
+        self.app.set_language("en")
+        guides = [w for w in self.app.params_inner.winfo_children()
+                  if getattr(w, "_is_rv_guide", False)]
+        self.assertEqual(len(guides), 1)
+        self.assertIn("How the RV mode works",
+                      guides[0].winfo_children()[0].cget("text"))
+
+    def test_front_table_shows_reference_stage(self):
+        self.app.set_mode("rv")
+        self.app.ratio_entry.delete(0, "end")
+        self.app.ratio_entry.insert(0, "50")
+        self.app.recalculate()
+        text = "\n".join(w.cget("text")
+                         for w in self.app.front_table.winfo_children()
+                         if isinstance(w, tk.Label))
+        self.assertIn("28", text)   # Zs de la referencia i=50
+        self.assertIn("62", text)   # Zr
 
 
 if __name__ == "__main__":

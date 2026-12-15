@@ -183,25 +183,43 @@ class App(tk.Tk):
             else:
                 self.mode_rv_rb = rb
 
-        self._field(inner, 2, "ratio").insert(0, "25")
-        self._field(inner, 3, "dmax").insert(0, "120")
+        self._field(inner, 3, "ratio").insert(0, "25")
+        self._field(inner, 4, "dmax").insert(0, "120")
+
+        self.rv_guide = tk.Frame(inner, bg=theme.COLORS["surface_muted"],
+                                 highlightthickness=1,
+                                 highlightbackground=theme.COLORS["border"])
+        self.rv_guide._is_rv_guide = True
+        self.rv_guide_title = tk.Label(
+            self.rv_guide, bg=theme.COLORS["surface_muted"],
+            fg=theme.COLORS["primary_strong"], wraplength=250,
+            justify="left", font=theme.serif(10, "bold"))
+        self.rv_guide_title.pack(fill="x", padx=8, pady=(6, 2))
+        self.rv_guide_body = tk.Label(
+            self.rv_guide, bg=theme.COLORS["surface_muted"],
+            fg=theme.COLORS["text"], wraplength=250,
+            justify="left", font=theme.serif(9))
+        self.rv_guide_body.pack(fill="x", padx=8, pady=(0, 8))
+        self.rv_guide.grid(row=2, column=0, columnspan=2,
+                           sticky="we", pady=(8, 0))
+        self.rv_guide.grid_remove()   # hidden until the RV mode is picked
 
         self.adv_title = tk.Label(inner, bg=theme.COLORS["surface"],
                                   fg=theme.COLORS["primary_strong"],
                                   font=theme.serif(10, "bold"))
-        self.adv_title.grid(row=4, column=0, columnspan=2,
+        self.adv_title.grid(row=5, column=0, columnspan=2,
                             sticky="w", pady=(10, 0))
-        self._field(inner, 5, "roller")
-        self._field(inner, 6, "ecc")
-        self._field(inner, 7, "rim")
-        self._field(inner, 8, "zout")
-        self._field(inner, 9, "rd")
-        self._field(inner, 10, "rpin")
-        self._field(inner, 11, "tol").insert(0, "5")
-        self._field(inner, 12, "nalt").insert(0, "3")
+        self._field(inner, 6, "roller")
+        self._field(inner, 7, "ecc")
+        self._field(inner, 8, "rim")
+        self._field(inner, 9, "zout")
+        self._field(inner, 10, "rd")
+        self._field(inner, 11, "rpin")
+        self._field(inner, 12, "tol").insert(0, "5")
+        self._field(inner, 13, "nalt").insert(0, "3")
 
         export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
-        export_frame.grid(row=13, column=0, columnspan=2,
+        export_frame.grid(row=14, column=0, columnspan=2,
                           sticky="we", pady=(14, 0))
         self.btn_dxf = self._export_button(export_frame, self._ask_dxf)
         self.btn_fusion = self._export_button(export_frame, self._ask_fusion)
@@ -255,6 +273,8 @@ class App(tk.Tk):
         self.alts_title.pack(fill="x", pady=(10, 2))
         self.alts_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
         self.alts_frame.pack(fill="x")
+        self.front_table = tk.Frame(inner, bg=theme.COLORS["surface"])
+        self.front_table.pack(fill="x")
 
     def _on_results_resize(self, event):
         wrap = max(340, event.width - 24)
@@ -272,6 +292,9 @@ class App(tk.Tk):
 
     def set_mode(self, mode):
         self.mode_var.set("rv" if mode == "rv" else "cycloid")
+        self.rv_guide.grid() if self.mode_var.get() == "rv" \
+            else self.rv_guide.grid_remove()
+        self.recalculate()
 
     def set_advanced_roller(self, text):
         self.roller_var.set(text)
@@ -309,6 +332,9 @@ class App(tk.Tk):
                             ("legend_profile", "legend_rollers",
                              "legend_envelope", "legend_output")):
             lbl.config(text=i18n.t(key, self._lang))
+        self.rv_guide_title.config(text=i18n.t("rv_guide_title", self._lang))
+        self.rv_guide_body.config(
+            text=i18n.t("rv_guide_body", self._lang))
 
     @staticmethod
     def _opt(var):
@@ -347,6 +373,7 @@ class App(tk.Tk):
     def _render(self, design):
         self.kin_label.config(text=cycloid.kinematics_line(design, self._lang))
         self._render_checks(design)
+        self._render_front_table(design)
         self._render_alternatives(design)
         self._draw_schematic(design)
         if design.feasible:
@@ -398,6 +425,29 @@ class App(tk.Tk):
             sentence.config(text="→ " + i18n.t(entry["key"], self._lang,
                                                **entry["values"]))
             sentence.pack(fill="x")
+
+    def _render_front_table(self, design):
+        """Front-stage read-out, only for an RV design that found a split."""
+        for child in self.front_table.winfo_children():
+            child.destroy()
+        if design.kind != "rv" or getattr(design, "front", None) is None:
+            return
+        title = tk.Label(self.front_table, bg=theme.COLORS["surface"],
+                         fg=theme.COLORS["primary_strong"], anchor="w",
+                         font=theme.serif(10, "bold"))
+        title.config(text=i18n.t("front_table_title", self._lang))
+        title.pack(fill="x", pady=(10, 2))
+        front = design.front
+        row_lbl = tk.Label(self.front_table, bg=theme.COLORS["surface"],
+                           fg=theme.COLORS["text"], anchor="w",
+                           font=theme.mono(9))
+        row_lbl.config(text=i18n.t(
+            "front_table_row", self._lang,
+            zs=front["Zs"], zpp=front["Zpp"], zr=front["Zr"],
+            m="{:.2f}".format(front["m"]),
+            i1="{:.3f}".format(front["i1_real"]),
+            dext="{:.1f}".format(front["D_ext"])))
+        row_lbl.pack(fill="x")
 
     def _render_alternatives(self, design):
         for child in self.alts_frame.winfo_children():
