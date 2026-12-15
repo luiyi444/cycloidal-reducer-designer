@@ -71,19 +71,21 @@ polyline to the disc thickness.
 *Utilities* tab → *Add-Ins* → *Scripts and Add-Ins*, press the green `+`
 under Scripts, point it at the exported file, select it and press *Run*.
 The script draws the profile as a fitted spline plus the pitch, envelope
-and output circles as construction geometry, in the active design. The
-spline ships open on purpose — Fusion fits a closed loop poorly through
-hundreds of points — so close it in the sketch (a coincident constraint
-between the first and last points, or a quick trim) before extruding.
-If you prefer zero cleanup, insert the DXF instead.
+and output circles as construction geometry, the fixed-ring rollers and
+the output pin holes, in the active design. The spline ships open on
+purpose — Fusion fits a closed loop poorly through hundreds of points —
+so close it in the sketch (a coincident constraint between the first and
+last points, or a quick trim) before extruding. If you prefer zero
+cleanup, insert the DXF instead.
 
 **Inventor snippet (`.txt`) — iLogic rule.** With a part document open,
 open the iLogic browser (Manage tab → *Add Rule*), paste the snippet
-body and run the rule. It draws the closed profile polygon and the
-pitch, envelope and output circles on the third origin work plane (XY)
-of the active document. The body is plain VB.NET for iLogic; VBA users
-should wrap it in their own `Sub … End Sub` and re-add VBA's object
-assignment (`Set`), which the snippet deliberately omits.
+body and run the rule. It draws the closed profile polygon, the pitch,
+envelope and output circles, the fixed-ring rollers and the output pin
+holes on the third origin work plane (XY) of the active document. The
+body is plain VB.NET for iLogic; VBA users should wrap it in their own
+`Sub … End Sub` and re-add VBA's object assignment (`Set`), which the
+snippet deliberately omits.
 
 All three subsample the profile to at most 400 points — visually
 identical to the 720-point preview, light enough to keep CAD sketches
