@@ -19,31 +19,15 @@ import fusion_export
 import i18n
 import inventor_export
 import rv
+import theme
 
 BG = "#FFF8F3"
-HEADER_FROM = "#F2A03D"
-HEADER_MID = "#E4572E"
-HEADER_TO = "#6B2D5B"
 TEXT = "#3A2230"
 ACCENT = "#B23A6F"
 CARD = "#FFFFFF"
 GOOD = "#2E7D32"
 BAD = "#C62828"
 CANVAS = 460
-
-
-def _rgb(hexcolor):
-    hexcolor = hexcolor.lstrip("#")
-    return tuple(int(hexcolor[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def _hex(rgb):
-    return "#%02x%02x%02x" % rgb
-
-
-def _mix(a, b, t):
-    ca, cb = _rgb(a), _rgb(b)
-    return _hex(tuple(round(ca[i] + (cb[i] - ca[i]) * t) for i in range(3)))
 
 
 def enable_dpi_awareness():
@@ -83,28 +67,25 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------ construction
     def _build_header(self):
-        self.header = tk.Canvas(self, height=64, highlightthickness=0)
+        """80s title bar: solid strip, title left, chunky pills right."""
+        self.header = tk.Frame(self, height=44,
+                               bg=theme.COLORS["primary_strong"])
         self.header.pack(fill="x")
-        for x in range(0, 1400, 4):
-            t = min(1.0, x / 1400.0)
-            color = _mix(HEADER_FROM, HEADER_MID, t * 2) if t < 0.5 \
-                else _mix(HEADER_MID, HEADER_TO, t * 2 - 1)
-            self.header.create_rectangle(x, 0, x + 4, 64, outline="", fill=color)
-        self.title_id = self.header.create_text(20, 32, anchor="w",
-                                                fill="white", font=(
-                                                    "Segoe UI", 17, "bold"))
-        self._pill_bg = _mix(HEADER_MID, HEADER_TO, 0.8)
-        self._pill_active = HEADER_MID
-        self.lang_en = tk.Button(self.header, text="EN", bd=0, font=(
-            "Segoe UI", 10, "bold"), fg="white", bg=self._pill_bg,
-            activebackground=self._pill_bg,
+        self.header.pack_propagate(False)
+        self.title_label = tk.Label(
+            self.header, bg=theme.COLORS["primary_strong"],
+            fg=theme.COLORS["surface"], font=theme.serif(13, "bold"))
+        self.title_label.pack(side="left", padx=12)
+        self.lang_en = tk.Button(
+            self.header, text="EN", bd=0, relief="flat",
+            font=theme.serif(10, "bold"),
             command=lambda: self.set_language("en"))
-        self.lang_es = tk.Button(self.header, text="ES", bd=0, font=(
-            "Segoe UI", 10, "bold"), fg="white", bg=self._pill_bg,
-            activebackground=self._pill_bg,
+        self.lang_es = tk.Button(
+            self.header, text="ES", bd=0, relief="flat",
+            font=theme.serif(10, "bold"),
             command=lambda: self.set_language("es"))
-        self.header.create_window(1250, 20, window=self.lang_en)
-        self.header.create_window(1290, 20, window=self.lang_es)
+        self.lang_es.pack(side="right", padx=(0, 10), pady=8)
+        self.lang_en.pack(side="right", padx=(0, 4), pady=8)
 
     def _field(self, parent, row, key, width=10):
         label = tk.Label(parent, bg=CARD, fg=TEXT, anchor="w",
@@ -220,12 +201,14 @@ class App(tk.Tk):
 
     def _relabel(self):
         self.title(i18n.t("app_title", self._lang))
-        self.header.itemconfig(self.title_id,
-                               text=i18n.t("app_title", self._lang))
-        self.lang_en.config(bg=self._pill_active if self._lang == "en"
-                            else self._pill_bg)
-        self.lang_es.config(bg=self._pill_active if self._lang == "es"
-                            else self._pill_bg)
+        self.title_label.config(text=i18n.t("app_title", self._lang))
+        active = (theme.COLORS["surface"], theme.COLORS["text"])
+        idle = (theme.COLORS["primary"], theme.COLORS["surface"])
+        for btn, is_active in ((self.lang_en, self._lang == "en"),
+                               (self.lang_es, self._lang == "es")):
+            btn.config(bg=(active if is_active else idle)[0],
+                       fg=(active if is_active else idle)[1],
+                       activebackground=(active if is_active else idle)[0])
         self.mode_cycloid_rb.config(text=i18n.t("mode_cycloid", self._lang))
         self.mode_rv_rb.config(text=i18n.t("mode_rv", self._lang))
         for key, i18n_key in (

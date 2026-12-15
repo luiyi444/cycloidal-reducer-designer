@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 import desktop
+import theme
 
 
 class TestDesktop(unittest.TestCase):
@@ -56,6 +57,15 @@ class TestDesktop(unittest.TestCase):
         self.app.set_mode("rv")
         self.app.recalculate()
         self.assertEqual(self.app.current_design().kind, "rv")
+
+    def test_header_pills_are_packed_not_pinned(self):
+        self.assertEqual(self.app.lang_en.winfo_manager(), "pack")
+
+    def test_header_is_solid_title_bar(self):
+        self.assertEqual(self.app.header.cget("bg"),
+                         theme.COLORS["primary_strong"])
+        self.app.set_language("en")
+        self.assertIn("Cycloidal", self.app.title_label.cget("text"))
 
 
 if __name__ == "__main__":
