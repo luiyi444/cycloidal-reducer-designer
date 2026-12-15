@@ -1,0 +1,70 @@
+% Side section of the assembled eccentric input shaft:
+% two cylinders on parallel axes e apart, joined into one body.
+% Reference case: i = 25, D_max = 120, T = 10 N.m
+% Build: pdflatex shaft-side.tex && pdftoppm -png -r 300 shaft-side
+\documentclass[tikz,border=10pt]{standalone}
+\usetikzlibrary{arrows.meta,patterns}
+\definecolor{jouro}{HTML}{F2A03D}   % JOURNAL layer
+\definecolor{stubc}{HTML}{6B2D5B}   % SHAFT layer
+\definecolor{bearg}{HTML}{9A9A9A}   % BEARING layer
+\definecolor{disg}{HTML}{D9D2D9}    % cycloid disc (context)
+\begin{document}
+\begin{tikzpicture}[scale=0.34,>=Latex,font=\small]
+  % ---- cycloid disc, sectioned (context, thickness is your call) ----
+  \fill[disg] (12,7.405) rectangle (23.81,16);
+  \fill[disg] (12,-16) rectangle (23.81,-7.405);
+  \draw[gray!80,thick] (12,7.405) -- (12,16) (23.81,7.405) -- (23.81,16)
+    (12,7.405) -- (23.81,7.405);
+  \draw[gray!80,thick] (12,-7.405) -- (12,-16) (23.81,-7.405) -- (23.81,-16)
+    (12,-7.405) -- (23.81,-7.405);
+  \node[align=center,font=\small,gray!50!black] at (17.9,13.6)
+    {cycloid disc (section)\\ thickness = your call};
+  % ---- BEARING: ring ID d_ecc / OD 2*hole_r inside the disc bore ----
+  \fill[pattern=north east lines,pattern color=bearg]
+    (12,5.905) rectangle (23.81,7.405);
+  \fill[pattern=north east lines,pattern color=bearg]
+    (12,-7.405) rectangle (23.81,-5.905);
+  \draw[bearg!60!black,thick] (12,5.905) -- (23.81,5.905) (12,7.405) -- (23.81,7.405);
+  \draw[bearg!60!black,thick] (12,-5.905) -- (23.81,-5.905) (12,-7.405) -- (23.81,-7.405);
+  % ---- JOURNAL: eccentric lobe, dia 11.81, length 11.81, axis y = 0 ----
+  \fill[jouro!55] (12,-5.905) rectangle (23.81,5.905);
+  \draw[jouro!75!black,very thick] (12,-5.905) rectangle (23.81,5.905);
+  % ---- SHAFT: input stub, dia 10.84, length 16.26, axis y = -e ----
+  \fill[stubc!30] (23.81,-7.824) rectangle (40.07,3.016);
+  \draw[stubc,very thick] (23.81,-7.824) rectangle (40.07,3.016);
+  % ---- axes (dash-dot) ----
+  \draw[dash dot,thin] (9.5,0) -- (42.5,0);
+  \draw[dash dot,thin,stubc] (24.2,-2.404) -- (42.5,-2.404);
+  % eccentricity between the two axes
+  \draw[<->] (41.3,0) -- (41.3,-2.404);
+  \node[right,font=\small] at (41.7,-1.2) {$e = 2.40$};
+  % ---- length dimensions ----
+  \draw[gray,very thin] (12,-6.1) -- (12,-18.4) (23.81,-8.0) -- (23.81,-18.4)
+    (40.07,-8.0) -- (40.07,-18.4);
+  \draw[<->] (12,-17.8) -- (23.81,-17.8);
+  \node[below,font=\small] at (17.9,-17.9) {$l_{\mathrm{ecc}} = 11.81$};
+  \draw[<->] (23.81,-17.8) -- (40.07,-17.8);
+  \node[below,font=\small] at (31.94,-17.9) {$l_{\mathrm{couple}} = 16.26$};
+  % ---- callouts ----
+  \draw[->,jouro!75!black] (6.5,3.4) -- (13.5,2.2);
+  \node[above right,align=left,font=\small] at (1.2,3.6)
+    {\textbf{JOURNAL} --- \O~11.81\\ enters the bearing};
+  \draw[->,bearg!60!black] (5.5,-9.5) -- (13.2,-6.6);
+  \node[below right,align=left,font=\small] at (0.4,-9.7)
+    {\textbf{BEARING} --- eccentric bearing\\ ID 11.81 / OD 14.81 in the bore};
+  \draw[->,stubc] (33.5,-12.2) -- (30.5,-8.0);
+  \node[below,align=left,font=\small] at (33.5,-12.4)
+    {\textbf{SHAFT} --- input stub \O~10.84\\ keyway / clamping set = your design};
+  % ---- flow hints ----
+  \node[font=\footnotesize\itshape,gray!50!black] at (6.2,10.5) {inside the drive};
+  \draw[->,gray!50!black] (47.6,-2.404) -- (50.6,-2.404);
+  \node[below,font=\footnotesize\itshape,gray!50!black] at (49.1,-2.7)
+    {to your motor coupling};
+  % ---- caption ----
+  \node[align=center,font=\footnotesize\itshape] at (20.5,-22.8)
+    {Side section --- two cylinders on parallel axes $e$ apart, joined into one
+     body: never revolve this part.\\
+     The DXF side view simplifies both rectangles onto one baseline; this is
+     the true offset. Reference case: $i=25$, $D_{\max}=120$, $T=10$~N$\cdot$m.};
+\end{tikzpicture}
+\end{document}

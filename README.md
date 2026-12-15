@@ -188,6 +188,18 @@ it**. The offset between the stub axis and the journal axis *is* the
 eccentricity that makes the disc orbit; centering the journal would stop
 the machine from working.
 
+![Front view of the eccentric input shaft export: the JOURNAL circle (orange, eccentric lobe), the SHAFT circle (plum, input stub) and the dashed BEARING reference circle (disc bore), with the e = 2.40 mm offset between the two centers](docs/figures/shaft-front.png)
+
+![Side section of the assembled eccentric input shaft: the cycloid disc, the hatched eccentric bearing in its bore, the JOURNAL lobe inside it and the SHAFT stub continuing outward on a parallel axis e = 2.40 mm below](docs/figures/shaft-side.png)
+
+The figures use the reference-case numbers. Reading them: **JOURNAL**
+(orange) is the lobe that enters the disc — it turns about its own axis,
+offset `e` from the input axis. **SHAFT** (plum) is the input stub you
+couple the motor to. **BEARING** (hatched) is the eccentric bearing — a
+ring, ID `d_ecc`, OD `2·hole_r` — that joins lobe and disc bore; in the
+front view it appears only as the dashed reference circle you check the
+bearing's outside diameter against.
+
 1. Extrude the `JOURNAL` circle (Ø `d_ecc` = 11.81 mm, centered at
    (`e`, 0) = (2.40, 0)) by `l_ecc` = 11.81 mm. This is the lobe that
    enters the disc's bearing seat.
@@ -317,6 +329,7 @@ parity and placeholders).
 | `desktop.py` | Tkinter window — the application |
 | `run.bat` / `run.ps1` | Launchers (check Python and Tkinter first) |
 | `web/` | Optional browser UI (needs third-party packages; documented exception) |
+| `docs/figures/` | TikZ sources and PNGs of the shaft figures above (rebuild with `pdflatex` + `pdftoppm`) |
 
 ## Out of scope (documented, not implemented)
 
