@@ -1,10 +1,12 @@
 """Inventor snippet generator: iLogic/VBA body that draws the disc.
 
 generate_inventor_snippet(design) returns a body meant to be pasted into
-an iLogic rule (which wraps it automatically) or into a VBA procedure the
-user declares. It chains the profile polygon with SketchLines.AddByTwoPoints
-over TransientGeometry.CreatePoint2d literals and adds the pitch,
-envelope, output and output-pin circles with SketchCircles.AddByCenterRadius.
+an iLogic rule (VB.NET: plain object assignment, no Set) or, for VBA
+users, into a self-declared procedure after re-adding VBA's object
+assignment rules. It chains the profile polygon with
+SketchLines.AddByTwoPoints over TransientGeometry.CreatePoint2d literals
+and adds the pitch, envelope, output and output-pin circles with
+SketchCircles.AddByCenterRadius.
 
 Same subsampling as the Fusion generator: at most 400 points, first point
 always kept, loop closed by joining the last point back to the first.
@@ -14,14 +16,12 @@ from __future__ import annotations
 import math
 
 _HEADER = """' Cycloidal reducer disc - i = {i_real:.4f}, Zc = {zc} lobes.
-' Millimeters, Y up. iLogic: paste this body into a rule. In VBA, paste
-' it inside your own procedure and close it with End Sub.
-Dim tg As Object
-Set tg = ThisApplication.TransientGeometry
-Dim docDef As Object
-Set docDef = ThisApplication.ActiveDocument.ComponentDefinition
-Dim sk As Object
-Set sk = docDef.Sketches.Add(docDef.WorkPlanes(3))
+' Millimeters, Y up. iLogic: paste this body into a rule. In VBA: wrap it
+' in your own procedure and close it with End Sub, assigning objects the
+' way VBA requires.
+Dim tg = ThisApplication.TransientGeometry
+Dim docDef = ThisApplication.ActiveDocument.ComponentDefinition
+Dim sk = docDef.Sketches.Add(docDef.WorkPlanes.Item(3))
 """
 
 

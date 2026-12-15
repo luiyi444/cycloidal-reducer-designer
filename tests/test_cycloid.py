@@ -145,5 +145,23 @@ class TestSolveSingle(unittest.TestCase):
         self.assertIn("contrario", line)
 
 
+class TestRobustGeometry(unittest.TestCase):
+    def test_small_roller_profile_not_collapsed(self):
+        d = cycloid.solve_single(25.0, 120.0, Rr=0.2)
+        radii = [math.hypot(x, y) for x, y in d.profile]
+        self.assertGreater(min(radii), 40.0)
+        self.assertLessEqual(max(radii), 52.4 + 1e-6)
+
+    def test_swallowing_roller_flags_infeasible(self):
+        d = cycloid.solve_single(25.0, 120.0, Rr=50.0)
+        self.assertFalse(d.feasible)
+        self.assertTrue(any(g["key"] == "guidance_profile"
+                            for g in d.guidance))
+
+    def test_polygon_self_intersects_positive(self):
+        bowtie = [(0.0, 0.0), (1.0, 1.0), (1.0, 0.0), (0.0, 1.0)]
+        self.assertTrue(cycloid.polygon_self_intersects(bowtie))
+
+
 if __name__ == "__main__":
     unittest.main()

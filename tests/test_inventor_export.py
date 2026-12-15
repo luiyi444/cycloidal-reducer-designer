@@ -15,6 +15,7 @@ class TestInventorSnippet(unittest.TestCase):
         x0, y0 = design.profile[0]
         self.assertIn(f"{x0:.6f}", text)
         self.assertLess(text.count("Sub "), text.count("End Sub"))
+        self.assertNotIn("Set ", text)   # iLogic is VB.NET: no Set statements
 
 
 if __name__ == "__main__":

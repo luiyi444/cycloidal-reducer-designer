@@ -61,6 +61,8 @@ STRINGS = {
         "guidance_rv_infeasible": "No two-stage RV combination reaches "
                                   "i = {i:.0f} inside D_max = {d_max:.1f} mm: "
                                   "increase D_max or relax the tolerance.",
+        "guidance_profile": "The roller radius {rr:.2f} mm yields no usable "
+                            "profile: increase Rr (or check e and R).",
         "check_ratio": "Ratio i_real vs requested i",
         "check_cusp": "Cusp floor (e*Zp > R)",
         "check_undercut": "Roller fits flank curvature (Rr < rho)",
@@ -141,6 +143,8 @@ STRINGS = {
                                   "alcanza i = {i:.0f} dentro de "
                                   "D_max = {d_max:.1f} mm: aumenta D_max o "
                                   "relaja la tolerancia.",
+        "guidance_profile": "El radio de rodillo {rr:.2f} mm no produce un "
+                            "perfil utilizable: aumenta Rr (o revisa e y R).",
         "check_ratio": "Relación i_real frente a i pedida",
         "check_cusp": "Suelo anti-puntas (e*Zp > R)",
         "check_undercut": "El rodillo cabe en la curvatura del flanco (Rr < rho)",

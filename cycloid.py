@@ -16,51 +16,103 @@ from dataclasses import dataclass
 import i18n
 
 
+def _ray_capsule_entry(ux, uy, ax, ay, bx, by, rr):
+    """Smallest t > 0 where the ray t*(ux, uy) enters the capsule around
+    the segment AB with radius rr, or None.
+
+    First contact with a capsule happens either on a cap disc (at A or B)
+    or on one of the two side lines parallel to the segment; the entry is
+    the smallest valid hit. Unlike disc-at-samples coverage, capsules keep
+    the swept band connected for any rr > 0, however small.
+    """
+    dx, dy = bx - ax, by - ay
+    seg2 = dx * dx + dy * dy
+    if seg2 < 1e-18:
+        proj = ax * ux + ay * uy
+        if proj <= 0.0:
+            return None
+        miss2 = ax * ax + ay * ay - proj * proj
+        reach2 = rr * rr - miss2
+        if reach2 <= 0.0:
+            return None
+        t = proj - math.sqrt(reach2)
+        return t if t > 0.0 else None
+    best = None
+    for px, py in ((ax, ay), (bx, by)):
+        proj = px * ux + py * uy
+        if proj <= 0.0:
+            continue
+        miss2 = px * px + py * py - proj * proj
+        reach2 = rr * rr - miss2
+        if reach2 <= 0.0:
+            continue
+        t = proj - math.sqrt(reach2)
+        if t > 0.0 and (best is None or t < best):
+            best = t
+    inv = 1.0 / math.sqrt(seg2)
+    nx, ny = -dy * inv, dx * inv
+    un = ux * nx + uy * ny
+    if abs(un) > 1e-12:
+        an = ax * nx + ay * ny
+        for offset in (rr, -rr):
+            t = (an + offset) / un
+            if t <= 0.0:
+                continue
+            s = ((t * ux - ax) * dx + (t * uy - ay) * dy) / seg2
+            if 0.0 <= s <= 1.0 and (best is None or t < best):
+                best = t
+    return best
+
+
 def profile_working(R, e, Zp, Rr, n=720):
     """Manufactured cycloidal profile: inner boundary of the region swept
-    by the rollers (discs of radius Rr centered on the theoretical
-    trochoid).
+    by the rollers (radius Rr riding the theoretical trochoid).
 
-    Ray marching from the disc center: along each of n rays the first
-    entry into any roller disc is the profile point. The lobe flanks come
-    out as the normal offset of the trochoid and the valley floors as
-    roller-radius pockets, exactly as on a manufactured disc.
+    Ray marching from the disc center against the capsules spanned by
+    consecutive trochoid samples: the sweep stays connected for any
+    roller radius, flanks come out as the normal offset of the trochoid
+    and valley floors as roller-radius pockets, exactly as on a
+    manufactured disc.
     """
     troch = profile_theoretical(R, e, Zp, n)
     two_pi = 2.0 * math.pi
     step = two_pi / n
     buckets = [[] for _ in range(n)]
-    for k, (x, y) in enumerate(troch):
-        r = math.hypot(x, y)
-        if r <= Rr:                     # degenerate roller: covers all rays
-            span = n
-        else:
-            span = int((math.asin(Rr / r) + step) / step) + 1
-        center = int((math.atan2(y, x) % two_pi) / step)
-        for d in range(-span, span + 1):
-            buckets[(center + d) % n].append(k)
+    for k in range(n):
+        ax, ay = troch[k]
+        bx, by = troch[(k + 1) % n]
+        for px, py in ((ax, ay), (bx, by)):
+            r = math.hypot(px, py)
+            if r <= Rr:
+                span = n
+            else:
+                span = int((math.asin(Rr / r) + 2.0 * step) / step) + 1
+            center = int((math.atan2(py, px) % two_pi) / step)
+            for d in range(-span, span + 1):
+                buckets[(center + d) % n].append(k)
     pts = []
     for m in range(n):
         theta = m * step
         ct, st = math.cos(theta), math.sin(theta)
         entry = None
         for k in buckets[m]:
-            x, y = troch[k]
-            proj = x * ct + y * st          # ray distance to the foot point
-            if proj <= 0.0:
-                continue
-            miss2 = x * x + y * y - proj * proj
-            reach2 = Rr * Rr - miss2
-            if reach2 <= 0.0:
-                continue                    # ray misses this roller disc
-            t_entry = proj - math.sqrt(reach2)
-            if t_entry <= 0.0:
-                continue                    # disc reaches past the center
-            if entry is None or t_entry < entry:
-                entry = t_entry
+            ax, ay = troch[k]
+            bx, by = troch[(k + 1) % n]
+            t = _ray_capsule_entry(ct, st, ax, ay, bx, by, Rr)
+            if t is not None and (entry is None or t < entry):
+                entry = t
         r = entry if entry is not None else 0.0
         pts.append((r * ct, r * st))
     return pts
+
+
+def _rollers_cover_center(R, e, Zp, Rr, n=720):
+    """True when rollers of radius Rr reach the disc center along any part
+    of the trochoid: the swept region then covers the center and no
+    manufacturable profile exists.
+    """
+    troch = profile_theoretical(R, e, Zp, n)
+    return min(math.hypot(x, y) for x, y in troch) <= Rr
 
 
 def min_curvature_radius_body_side(R, e, Zp, n=720):
@@ -320,6 +372,14 @@ def solve_single(i, D_max, *, R=None, e=None, Rr=None, t_rim=None,
     )
     design.profile = profile_working(size["R"], size["e"], size["Zp"],
                                      size["Rr"], 720)
+    if (min(math.hypot(x, y) for x, y in design.profile) <= 1e-9
+            or _rollers_cover_center(size["R"], size["e"],
+                                     size["Zp"], size["Rr"], 720)):
+        # profile collapsed to the center or swallowed by the rollers:
+        # no usable profile exists for this roller radius
+        design.feasible = False
+        design.guidance = design.guidance + [
+            {"key": "guidance_profile", "values": {"rr": size["Rr"]}}]
 
     alternatives = []
     for Zc in range(best - 3, best + 4):
