@@ -9,6 +9,7 @@ without touching what you typed. Standard library only.
 from __future__ import annotations
 
 import math
+import os
 import sys
 import tkinter as tk
 from tkinter import filedialog
@@ -479,6 +480,8 @@ class App(tk.Tk):
                     Z_out=self._opt(self.zout_var), Rd=self._opt(self.rd_var),
                     r_pin=self._opt(self.rpin_var), tolerance_pct=tol,
                     n_alt=n_alt, language=self._lang)
+            part_parts = parts.build_parts(design, torque,
+                                           coupling_reserve=reserve)
         except ValueError as exc:
             self.status_label.config(
                 text=i18n.t("error_input", self._lang, detail=str(exc)),
@@ -486,8 +489,7 @@ class App(tk.Tk):
             self.status_chip.config(bg=theme.COLORS["danger"])
             return
         self._design = design
-        self._parts = parts.build_parts(design, torque,
-                                        coupling_reserve=reserve)
+        self._parts = part_parts
         self._render(design)
 
     def _render(self, design):

@@ -30,37 +30,39 @@ Dim sk = docDef.Sketches.Add(docDef.WorkPlanes.Item(3))
 
 
 def _part_circle_lines(design, part, T_in, coupling_reserve):
-    """One AddByCenterRadius call per circle of the part's front view."""
-    if part == "ring":
-        circles = [(0.0, 0.0, design.R + design.Rr),
-                   (0.0, 0.0, design.D_max / 2.0)]
-        for j in range(design.Zp):
-            a = 2.0 * math.pi * j / design.Zp
-            circles.append((design.R * math.cos(a),
-                            design.R * math.sin(a), 0.6 * design.Rr))
-    elif part == "carrier":
-        circles = [(0.0, 0.0, design.Rd + design.r_pin + design.t_rim),
-                   (0.0, 0.0, design.Rd / 3.0)]
-        for j in range(design.Z_out):
-            a = 2.0 * math.pi * j / design.Z_out
-            circles.append((design.Rd * math.cos(a),
-                            design.Rd * math.sin(a), design.r_pin))
-    elif part == "shaft":
-        if T_in is None:
-            raise ValueError("part='shaft' needs the input torque T_in")
-        shaft = parts.shaft_sizes(design, float(T_in),
-                                  coupling_reserve=coupling_reserve)
+    """Coupling-table comments plus one AddByCenterRadius call per circle
+    of the part's front view."""
+    if part == "shaft":
+        out = parts.require_exportable_shaft(design, T_in, coupling_reserve)
+        s = out["shaft"]
         circles = [(0.0, 0.0, design.hole_r),
-                   (shaft["offset"], 0.0, shaft["d_ecc"] / 2.0),
-                   (0.0, 0.0, shaft["d_in"] / 2.0)]
+                   (s["offset"], 0.0, s["d_ecc"] / 2.0),
+                   (0.0, 0.0, s["d_in"] / 2.0)]
+        coupling = out["coupling"]
     else:
-        raise ValueError("unknown part: {}".format(part))
+        out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
+        if part == "ring":
+            circles = [(0.0, 0.0, design.R + design.Rr),
+                       (0.0, 0.0, design.D_max / 2.0)]
+            for j in range(design.Zp):
+                a = 2.0 * math.pi * j / design.Zp
+                circles.append((design.R * math.cos(a),
+                                design.R * math.sin(a), 0.6 * design.Rr))
+        elif part == "carrier":
+            circles = [(0.0, 0.0, design.Rd + design.r_pin + design.t_rim),
+                       (0.0, 0.0, design.Rd / 3.0)]
+            for j in range(design.Z_out):
+                a = 2.0 * math.pi * j / design.Z_out
+                circles.append((design.Rd * math.cos(a),
+                                design.Rd * math.sin(a), design.r_pin))
+        else:
+            raise ValueError("unknown part: {}".format(part))
+        coupling = out["coupling"]
     lines = ["Call sk.SketchCircles.AddByCenterRadius("
              "tg.CreatePoint2d({:.6f}, {:.6f}), {:.6f})".format(x, y, r)
              for x, y, r in circles]
-    out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
     comments = ["' Coupling: " + i18n.t(key, "en", **values)
-                for key, values in out["coupling"]]
+                for key, values in coupling]
     return comments + lines
 
 

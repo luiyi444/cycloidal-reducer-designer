@@ -35,7 +35,7 @@ class TestInventorSnippet(unittest.TestCase):
         self.assertIn("CreatePoint2d", ring)
         self.assertNotIn("AddByTwoPoints", ring)   # piezas: solo circulos
         shaft = inventor_export.generate_inventor_snippet(d, part="shaft",
-                                                          T_in=50.0)
+                                                          T_in=10.0)
         self.assertIn("CreatePoint2d", shaft)
         self.assertIn("AddByCenterRadius", shaft)
         self.assertNotIn("AddByTwoPoints", shaft)
@@ -46,6 +46,12 @@ class TestInventorSnippet(unittest.TestCase):
         # el eje sin par: ValueError, nunca una pieza falsa
         with self.assertRaises(ValueError):
             inventor_export.generate_inventor_snippet(d, part="shaft")
+        # RV inviable (front None): sin etapa excentrica, sin eje
+        import rv
+        bad = rv.solve_rv(2000.0, 120.0)
+        with self.assertRaises(ValueError):
+            inventor_export.generate_inventor_snippet(bad, part="shaft",
+                                                      T_in=50.0)
 
 
 if __name__ == "__main__":

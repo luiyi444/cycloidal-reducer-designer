@@ -136,10 +136,12 @@ of the Parts section: disc bore (Ø and radius), eccentric bearing
 - *Eccentric input shaft* — front view (`BEARING` bore envelope,
   `JOURNAL` eccentric circle, `SHAFT` stub circle) and, in the DXF, a
   side view to the right of the front one with the journal and coupling
-  stub lengths as rectangles. Requires an input torque; without one the
-  export refuses rather than invent a part.
+  stub lengths as rectangles. Requires a positive input torque, an
+  eccentric stage, and every coupling check passing — otherwise the
+  export refuses rather than write a shaft that cannot be assembled.
 - *All parts* — writes four files next to the chosen path, suffixed
-  `_disc`, `_ring`, `_carrier` and `_shaft`.
+  `_disc`, `_ring`, `_carrier` and `_shaft`. The shaft obeys the same
+  refusal rule, so the kit exports only when it assembles.
 
 Every per-part file carries the coupling table as comments (DXF code
 999, `#` in Fusion, `'` in Inventor), so the dimensions survive even if

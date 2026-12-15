@@ -74,6 +74,21 @@ class TestParts(unittest.TestCase):
         self.assertEqual(p["checks"], [])
         self.assertEqual(len(p["ring"]["pins"]), bad.Zp)
 
+    def test_nonpositive_torque_raises(self):
+        with self.assertRaises(ValueError):
+            parts.shaft_sizes(self.d, 0.0)
+        with self.assertRaises(ValueError):
+            parts.build_parts(self.d, -50.0)
+
+    def test_oversized_torque_raises(self):
+        with self.assertRaises(ValueError):
+            parts.shaft_sizes(self.d, 1e305)
+
+    def test_nan_torque_yields_no_shaft(self):
+        p = parts.build_parts(self.d, float("nan"))
+        self.assertIsNone(p["shaft"])
+        self.assertEqual(p["checks"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

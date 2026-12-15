@@ -44,26 +44,20 @@ def _rect(out, layer, x1, y1, x2, y2):
     _line(out, layer, x1, y2, x1, y1)
 
 
-def _coupling_comments(out, design, T_in, coupling_reserve):
-    part_out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
-    for key, values in part_out["coupling"]:
-        _pairs(out, 999, "Coupling: " + i18n.t(key, "en", **values))
-
-
 def write_dxf(path, design, part="disc", T_in=None, coupling_reserve=None):
     """Write the design as DXF R12 ASCII (mm).
 
     part="disc" keeps the historical single-file output; "ring",
     "carrier" and "shaft" write only that transmission part, with the
-    coupling table attached as 999 comments.
+    coupling table attached as 999 comments. The shaft refuses to export
+    without a torque, without an eccentric stage, or while a coupling
+    check fails.
     """
     if part == "disc":
         _write_disc(path, design)
         return
     if part not in _PART_LAYERS:
         raise ValueError("unknown part: {}".format(part))
-    if part == "shaft" and T_in is None:
-        raise ValueError("part='shaft' needs the input torque T_in")
     _write_part(path, design, part, T_in, coupling_reserve)
 
 
@@ -108,6 +102,10 @@ def _write_disc(path, design):
 def _write_part(path, design, part, T_in, coupling_reserve):
     """One transmission part: front view (mm, Y up), side view at the
     right of it (x from D_max), coupling table as 999 comments."""
+    if part == "shaft":
+        p = parts.require_exportable_shaft(design, T_in, coupling_reserve)
+    else:
+        p = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
     out = []
     _pairs(out, 0, "SECTION", 2, "HEADER")
     _pairs(out, 9, "$ACADVER", 1, "AC1009")
@@ -139,8 +137,7 @@ def _write_part(path, design, part, T_in, coupling_reserve):
             _circle(out, "CARRIERPINS", design.Rd * math.cos(a),
                     design.Rd * math.sin(a), design.r_pin)
     else:
-        shaft = parts.shaft_sizes(design, float(T_in),
-                                  coupling_reserve=coupling_reserve)
+        shaft = p["shaft"]
         _circle(out, "BEARING", 0.0, 0.0, design.hole_r)
         _circle(out, "JOURNAL", shaft["offset"], 0.0, shaft["d_ecc"] / 2.0)
         _circle(out, "SHAFT", 0.0, 0.0, shaft["d_in"] / 2.0)
@@ -151,7 +148,8 @@ def _write_part(path, design, part, T_in, coupling_reserve):
               x0 + shaft["l_ecc"] + shaft["l_couple"], shaft["d_in"] / 2.0)
 
     _pairs(out, 0, "ENDSEC")
-    _coupling_comments(out, design, T_in, coupling_reserve)
+    for key, values in p["coupling"]:
+        _pairs(out, 999, "Coupling: " + i18n.t(key, "en", **values))
     _pairs(out, 0, "EOF")
     with open(path, "w", encoding="ascii", newline="\n") as fh:
         fh.write("\n".join(out) + "\n")

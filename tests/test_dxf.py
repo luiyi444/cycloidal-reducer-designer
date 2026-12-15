@@ -48,11 +48,13 @@ class TestPartDxf(unittest.TestCase):
             text = open(path, encoding="ascii").read()
             self.assertIn(layer, text)
         # el eje: circulos de fuste y muñon con sus diametros exactos
+        # (T=10 pasa los tres checks de acople con el diseño de referencia)
         path = os.path.join(self.tmp, "p_shaft.dxf")
-        dxf.write_dxf(path, d, part="shaft", T_in=50.0)
+        dxf.write_dxf(path, d, part="shaft", T_in=10.0)
         text = open(path, encoding="ascii").read()
-        self.assertIn("{:.6f}".format(p["shaft"]["d_in"] / 2.0), text)
-        self.assertIn("{:.6f}".format(p["shaft"]["d_ecc"] / 2.0), text)
+        s10 = parts.shaft_sizes(d, 10.0)
+        self.assertIn("{:.6f}".format(s10["d_in"] / 2.0), text)
+        self.assertIn("{:.6f}".format(s10["d_ecc"] / 2.0), text)
         # el eje sin par: ValueError, nunca una pieza falsa
         with self.assertRaises(ValueError):
             dxf.write_dxf(os.path.join(self.tmp, "bad.dxf"), d, part="shaft")
@@ -67,6 +69,20 @@ class TestPartDxf(unittest.TestCase):
         carrier = os.path.join(self.tmp, "p_carrier.dxf")
         dxf.write_dxf(carrier, d, part="carrier")
         self.assertIn("Coupling", open(carrier, encoding="ascii").read())
+
+    def test_shaft_export_refuses_invalid_designs(self):
+        import rv
+        # RV inviable (front None): sin etapa excentrica, sin eje
+        bad = rv.solve_rv(2000.0, 120.0)
+        with self.assertRaises(ValueError):
+            dxf.write_dxf(os.path.join(self.tmp, "x.dxf"), bad,
+                          part="shaft", T_in=50.0)
+        # bore_fit falla (r_pin=2 -> taladro 8.8; el eje crece a 37.1):
+        # nunca se exporta un eje que no entra
+        d2 = cycloid.solve_single(25.0, 120.0, r_pin=2.0)
+        with self.assertRaises(ValueError):
+            dxf.write_dxf(os.path.join(self.tmp, "y.dxf"), d2,
+                          part="shaft", T_in=400.0)
 
     def test_ring_geometry_round_trip(self):
         p = parts.build_parts(self.d, 50.0)

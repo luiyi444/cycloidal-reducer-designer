@@ -32,10 +32,16 @@ def shaft_sizes(design, T_in, c_bear=None, l_ecc=None, coupling_reserve=None):
 
     T_ecc is the input torque seen by the eccentric stage: T_in for a
     single stage, T_in * i1_real when the design has an RV front stage.
+    T_in must be a positive finite number; anything else is invalid input.
     """
+    T_in = float(T_in)
+    if not math.isfinite(T_in) or T_in <= 0.0:
+        raise ValueError("input torque must be a positive finite number")
     front = getattr(design, "front", None)
     T_ecc = T_in if front is None else T_in * float(front["i1_real"])
     d_in = _shaft_diameter(T_ecc)
+    if not math.isfinite(d_in) or d_in <= 0.0:
+        raise ValueError("input torque is too large to size a shaft")
     c = max(0.2 * design.hole_r, _C_BEAR_MIN) if c_bear is None \
         else max(float(c_bear), _C_BEAR_MIN)
     # Largest journal that still leaves the bearing wall inside the disc
@@ -119,6 +125,31 @@ _GUIDANCE_KEY = {
                         lambda c, s: {"tau": c.values["tau"],
                                       "tau_allow": c.values["tau_allow"]}),
 }
+
+
+def require_exportable_shaft(design, T_in, coupling_reserve=None):
+    """build_parts plus the export guards for the eccentric shaft.
+
+    Raises ValueError when no shaft can be exported: without a torque,
+    without an eccentric stage (an infeasible RV has front None), or
+    while any coupling check fails — an un-assemblable shaft is never
+    written to a file.
+    """
+    if T_in is None:
+        raise ValueError("exporting the eccentric shaft needs a positive "
+                         "input torque (Advanced)")
+    if not math.isfinite(float(T_in)):
+        raise ValueError("input torque must be a positive finite number")
+    out = build_parts(design, T_in, coupling_reserve=coupling_reserve)
+    if out["shaft"] is None:
+        raise ValueError("this design has no eccentric stage: "
+                         "no shaft to export")
+    failed = [c.key for c in out["checks"] if not c.passed]
+    if failed:
+        raise ValueError("the eccentric shaft fails " + ", ".join(failed)
+                         + ": fix the input torque or the design before "
+                         "exporting it")
+    return out
 
 
 def build_parts(design, T_in=None, coupling_reserve=None, c_bear=None,

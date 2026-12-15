@@ -42,6 +42,10 @@ class TestFusionScript(unittest.TestCase):
         # el eje sin par: ValueError, nunca una pieza falsa
         with self.assertRaises(ValueError):
             fusion_export.generate_fusion_script(d, part="shaft")
+        # bore_fit falla -> el eje no se exporta
+        d2 = cycloid.solve_single(25.0, 120.0, r_pin=2.0)
+        with self.assertRaises(ValueError):
+            fusion_export.generate_fusion_script(d2, part="shaft", T_in=400.0)
 
 
 if __name__ == "__main__":

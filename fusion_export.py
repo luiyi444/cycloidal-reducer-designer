@@ -92,8 +92,15 @@ def run(context):
 """
 
 
-def _part_circles(design, part, T_in, coupling_reserve):
-    """(x, y, r) front-view circles for one transmission part."""
+def _part_geometry(design, part, T_in, coupling_reserve):
+    """(front-view circles, coupling table rows) for one part."""
+    if part == "shaft":
+        out = parts.require_exportable_shaft(design, T_in, coupling_reserve)
+        s = out["shaft"]
+        return ([(0.0, 0.0, design.hole_r),
+                 (s["offset"], 0.0, s["d_ecc"] / 2.0),
+                 (0.0, 0.0, s["d_in"] / 2.0)], out["coupling"])
+    out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
     if part == "ring":
         circles = [(0.0, 0.0, design.R + design.Rr),
                    (0.0, 0.0, design.D_max / 2.0)]
@@ -101,30 +108,16 @@ def _part_circles(design, part, T_in, coupling_reserve):
             a = 2.0 * math.pi * j / design.Zp
             circles.append((design.R * math.cos(a),
                             design.R * math.sin(a), 0.6 * design.Rr))
-        return circles
-    if part == "carrier":
+    elif part == "carrier":
         circles = [(0.0, 0.0, design.Rd + design.r_pin + design.t_rim),
                    (0.0, 0.0, design.Rd / 3.0)]
         for j in range(design.Z_out):
             a = 2.0 * math.pi * j / design.Z_out
             circles.append((design.Rd * math.cos(a),
                             design.Rd * math.sin(a), design.r_pin))
-        return circles
-    if part == "shaft":
-        if T_in is None:
-            raise ValueError("part='shaft' needs the input torque T_in")
-        shaft = parts.shaft_sizes(design, float(T_in),
-                                  coupling_reserve=coupling_reserve)
-        return [(0.0, 0.0, design.hole_r),
-                (shaft["offset"], 0.0, shaft["d_ecc"] / 2.0),
-                (0.0, 0.0, shaft["d_in"] / 2.0)]
-    raise ValueError("unknown part: {}".format(part))
-
-
-def _part_coupling_lines(design, T_in, coupling_reserve):
-    out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
-    return ["# Coupling: " + i18n.t(key, "en", **values)
-            for key, values in out["coupling"]]
+    else:
+        raise ValueError("unknown part: {}".format(part))
+    return circles, out["coupling"]
 
 
 def generate_fusion_script(design, part="disc", T_in=None,
@@ -133,18 +126,20 @@ def generate_fusion_script(design, part="disc", T_in=None,
 
     part="disc" keeps the historical full-disc script; "ring", "carrier"
     and "shaft" return one transmission part as front-view circles with
-    the coupling table as comments.
+    the coupling table as comments. The shaft refuses to export without
+    a torque, without an eccentric stage, or while a coupling check fails.
     """
     if part != "disc":
-        circles = _part_circles(design, part, T_in, coupling_reserve)
+        circles, coupling_rows = _part_geometry(design, part, T_in,
+                                                coupling_reserve)
         data = "\n".join("    ({:.6f}, {:.6f}, {:.6f}),".format(x, y, r)
                          for x, y, r in circles)
         calls = "\n".join(
             "        circles.addByCenterRadius("
             "adsk.core.Point3D.create({:.6f}, {:.6f}, 0.0), {:.6f})"
             .format(x, y, r) for x, y, r in circles)
-        coupling = "\n".join(_part_coupling_lines(design, T_in,
-                                                  coupling_reserve)) + "\n"
+        coupling = "\n".join("# Coupling: " + i18n.t(key, "en", **values)
+                             for key, values in coupling_rows) + "\n"
         return _PART_TEMPLATE.format(
             part_name=i18n.t("part_" + part, "en"), i_real=design.i_real,
             zc=design.Zc, circles=data, calls=calls, coupling=coupling)
