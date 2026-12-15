@@ -91,6 +91,62 @@ All three subsample the profile to at most 400 points — visually
 identical to the 720-point preview, light enough to keep CAD sketches
 fast. The export always reflects the design currently on screen.
 
+## Transmission parts
+
+A cycloidal reducer is more than its disc. With an input torque given
+(Advanced → *Input torque T*), the program sizes the three parts around
+the disc so the set assembles into a working transmission:
+
+| Part | What it is | Geometry the program gives you |
+|------|------------|--------------------------------|
+| Eccentric input shaft | Carries the motor torque into the disc | Stub Ø `d_in`, eccentric journal Ø `d_ecc` offset by `e`, bearing seat, reserved coupling stub |
+| Output carrier | Takes the disc's rotation to the output shaft | Plate, `Z_out` pin holes of `r_pin` on the pin circle `Rd`, central hub bore `Rd/3` |
+| Fixed ring | The hatched ring the rollers ride in | Bore `R + Rr`, outside `D_max/2`, `Zp` roller pockets of `0.6·Rr` on the pitch circle |
+
+The shaft is sized as a solid shaft in pure torsion at the eccentric
+stage: `T_ecc = T_in` for a single stage, `T_ecc = T_in · i1_real` when a
+front planetary stage multiplies the torque first. The diameter follows
+`d_in = (16·T_ecc / (π·τ))^(1/3)` with an allowable shear stress of
+τ = 40 MPa — conservative on purpose, since the eccentric journal also
+carries bending from the cycloid contact forces. The journal grows to
+`d_in` when the torque demands it, and three checks then police the
+result: the bearing plus journal must still fit the disc bore
+(`bore_fit`), the journal must cover the input-shaft minimum
+(`journal_covers`), and its shear must stay under τ (`journal_torsion`).
+A failed check comes with guidance naming the concrete way out (lower
+the torque, enlarge the design).
+
+**The coupling is deliberately left to you.** The shaft ends in a plain
+cylindrical stub — Ø `d_in`, reserved length `l_couple` (default
+`1.5·d_in`, minimum 10 mm, adjustable with *Coupling reserve*) — and the
+program stops there: whether you couple the motor with a keyway, a
+clamping set or a flange is your design decision. What the program gives
+you is the space and every matching dimension, in the *Coupling table*
+of the Parts section: disc bore (Ø and radius), eccentric bearing
+(ID/OD/width), eccentric journal (Ø and offset) and the input stub
+(Ø and reserved length).
+
+**One part per export.** The part selector above the export buttons
+(defaults to *Cycloid disc*) chooses what the three buttons write:
+
+- *Fixed ring* — two concentric circles (`RING`) plus the `Zp` roller
+  pockets (`RINGPINS`, Ø `0.6·Rr` on the pitch circle).
+- *Output carrier* — plate and hub bore (`CARRIER`) plus the `Z_out` pin
+  holes (`CARRIERPINS`).
+- *Eccentric input shaft* — front view (`BEARING` bore envelope,
+  `JOURNAL` eccentric circle, `SHAFT` stub circle) and, in the DXF, a
+  side view to the right of the front one with the journal and coupling
+  stub lengths as rectangles. Requires an input torque; without one the
+  export refuses rather than invent a part.
+- *All parts* — writes four files next to the chosen path, suffixed
+  `_disc`, `_ring`, `_carrier` and `_shaft`.
+
+Every per-part file carries the coupling table as comments (DXF code
+999, `#` in Fusion, `'` in Inventor), so the dimensions survive even if
+you never open the app again. The disc export is unchanged by the
+selector: set it back to *Cycloid disc* for exactly the historical
+single-file output.
+
 ## Reference case
 
 i = 25, D_max = 120 → Zc = 25, Zp = 26, R = 50.0 mm, Rr = 4.0 mm,
