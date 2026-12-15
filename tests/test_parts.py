@@ -1,0 +1,79 @@
+"""Tests for parts.py: eccentric input shaft, output carrier, fixed ring."""
+
+import math
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import cycloid
+import parts
+import rv
+
+
+class TestParts(unittest.TestCase):
+    def setUp(self):
+        self.d = cycloid.solve_single(25.0, 120.0)   # R=50, e=2.4, hole_r=7.4
+
+    def test_shaft_sizing_formulas(self):
+        s = parts.shaft_sizes(self.d, 100.0)
+        # T en N*m -> N*mm para la formula del eje solido en torsion
+        self.assertAlmostEqual(s["d_in"],
+                               (16 * 100.0 * 1000.0 / (math.pi * 40.0)) ** (1 / 3),
+                               places=6)
+        c_bear = max(0.2 * self.d.hole_r, 1.5)
+        # con par pequeno el muñon manda el ajuste al taladro del disco
+        small = parts.shaft_sizes(self.d, 1.0)
+        self.assertAlmostEqual(small["d_ecc"], 2 * self.d.hole_r - 2 * c_bear,
+                               places=6)
+        self.assertEqual(small["offset"], self.d.e)
+        self.assertAlmostEqual(small["l_ecc"], small["d_ecc"], places=6)
+        # con par grande el muñon crece al minimo de torsion (d_in)
+        self.assertAlmostEqual(s["d_ecc"], s["d_in"], places=6)
+        self.assertAlmostEqual(s["l_ecc"], s["d_ecc"], places=6)
+        self.assertAlmostEqual(s["l_couple"], max(10.0, 1.5 * s["d_in"]), places=6)
+
+    def test_torque_scales_with_front_stage(self):
+        rv_d = rv.solve_rv(50.0, 120.0)
+        s = parts.shaft_sizes(rv_d, 10.0)
+        self.assertAlmostEqual(s["T_ecc"], 10.0 * rv_d.front["i1_real"], places=3)
+
+    def test_build_parts_without_torque_has_no_shaft(self):
+        p = parts.build_parts(self.d, None)
+        self.assertIsNone(p["shaft"])
+        self.assertEqual(p["checks"], [])
+        self.assertAlmostEqual(p["carrier"]["plate_r"],
+                               self.d.Rd + self.d.r_pin + self.d.t_rim, places=6)
+        self.assertEqual(len(p["carrier"]["pins"]), self.d.Z_out)
+        self.assertEqual(p["ring"]["inner_r"], self.d.R + self.d.Rr)
+        self.assertEqual(p["ring"]["outer_r"], self.d.D_max / 2.0)
+        self.assertEqual(len(p["ring"]["pins"]), self.d.Zp)
+
+    def test_build_parts_with_torque_adds_shaft_and_checks(self):
+        p = parts.build_parts(self.d, 50.0)
+        self.assertIsNotNone(p["shaft"])
+        keys = [c.key for c in p["checks"]]
+        self.assertIn("bore_fit", keys)
+        self.assertIn("journal_covers", keys)
+        self.assertIn("journal_torsion", keys)
+
+    def test_bore_fit_fails_with_tiny_manual_bore(self):
+        # override r_pin=2.0 -> hole_r=4.4: con par grande el muñon no cabe
+        d2 = cycloid.solve_single(25.0, 120.0, r_pin=2.0)
+        p = parts.build_parts(d2, 400.0)
+        failed = [c.key for c in p["checks"] if not c.passed]
+        self.assertIn("bore_fit", failed)
+        self.assertIn("guidance_bore_fit", [k for k, _ in p["guidance"]])
+
+    def test_infeasible_rv_has_no_shaft_but_geometry_parts(self):
+        bad = rv.solve_rv(2000.0, 120.0)     # front None
+        self.assertIsNone(bad.front)
+        p = parts.build_parts(bad, 50.0)
+        self.assertIsNone(p["shaft"])
+        self.assertEqual(p["checks"], [])
+        self.assertEqual(len(p["ring"]["pins"]), bad.Zp)
+
+
+if __name__ == "__main__":
+    unittest.main()

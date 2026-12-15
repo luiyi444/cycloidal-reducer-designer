@@ -1,0 +1,147 @@
+"""Transmission parts around the cycloid disc: eccentric input shaft,
+output carrier and fixed ring housing, sized from the input torque.
+
+Pure geometry + coupling checks; reads cycloid.Design, never modifies it.
+The shaft is only produced when an input torque is given and the design
+actually has an eccentric stage (single stage, or an RV with a front).
+The coupling is left to the user: the shaft ends in a plain coaxial stub
+long enough to fit one, and the coupling table states every dimension
+the user needs (disc bore, bearing seat, journal, stub).
+"""
+
+import math
+
+import cycloid
+
+# Allowable shear stress for the input shaft / eccentric journal (MPa).
+SHAFT_TAU_ALLOW = 40.0
+
+_C_BEAR_MIN = 1.5      # minimum radial wall of the eccentric bearing (mm)
+_L_COUPLE_MIN = 10.0   # minimum reserved coupling length (mm)
+_L_ECC_MIN = 1.0       # minimum journal length override (mm)
+
+
+def _shaft_diameter(T_ecc):
+    """Solid-shaft diameter (mm) for a torque T_ecc in N*m at tau_allow."""
+    T_nmm = T_ecc * 1000.0
+    return (16.0 * T_nmm / (math.pi * SHAFT_TAU_ALLOW)) ** (1.0 / 3.0)
+
+
+def shaft_sizes(design, T_in, c_bear=None, l_ecc=None, coupling_reserve=None):
+    """Eccentric input shaft dimensions (mm, N*m) for a cycloid Design.
+
+    T_ecc is the input torque seen by the eccentric stage: T_in for a
+    single stage, T_in * i1_real when the design has an RV front stage.
+    """
+    front = getattr(design, "front", None)
+    T_ecc = T_in if front is None else T_in * float(front["i1_real"])
+    d_in = _shaft_diameter(T_ecc)
+    c = max(0.2 * design.hole_r, _C_BEAR_MIN) if c_bear is None \
+        else max(float(c_bear), _C_BEAR_MIN)
+    # Largest journal that still leaves the bearing wall inside the disc
+    # bore; grown to the torsion minimum when the torque demands more.
+    d_ecc = max(2.0 * design.hole_r - 2.0 * c, d_in)
+    if l_ecc is None:
+        length = d_ecc
+    else:
+        length = max(float(l_ecc), _L_ECC_MIN)
+    if coupling_reserve is None:
+        l_couple = max(_L_COUPLE_MIN, 1.5 * d_in)
+    else:
+        l_couple = max(float(coupling_reserve), _L_COUPLE_MIN)
+    return {"T_ecc": T_ecc, "d_in": d_in, "d_ecc": d_ecc, "c_bear": c,
+            "l_ecc": length, "l_couple": l_couple, "offset": design.e}
+
+
+def _carrier(design):
+    pins = []
+    for k in range(design.Z_out):
+        a = 2.0 * math.pi * k / design.Z_out
+        pins.append((design.Rd * math.cos(a), design.Rd * math.sin(a),
+                     design.r_pin))
+    return {"plate_r": design.Rd + design.r_pin + design.t_rim,
+            "hole_r": design.Rd / 3.0,
+            "pin_r": design.r_pin, "pin_circle_r": design.Rd,
+            "pins": pins}
+
+
+def _ring(design):
+    pin_r = 0.6 * design.Rr
+    pins = []
+    for k in range(design.Zp):
+        a = 2.0 * math.pi * k / design.Zp
+        pins.append((design.R * math.cos(a), design.R * math.sin(a), pin_r))
+    return {"inner_r": design.R + design.Rr, "outer_r": design.D_max / 2.0,
+            "pin_r": pin_r, "pin_r_pos": design.R, "pins": pins}
+
+
+def _coupling_table(design, shaft):
+    """(key, values) rows the UI and every export attach to each part."""
+    rows = [("coupling_bore", {"d": 2.0 * design.hole_r, "r": design.hole_r})]
+    if shaft is not None:
+        rows.append(("coupling_bearing",
+                     {"idd": shaft["d_ecc"], "od": shaft["d_ecc"] + 2.0 * shaft["c_bear"],
+                      "w": shaft["l_ecc"]}))
+        rows.append(("coupling_journal",
+                     {"d": shaft["d_ecc"], "e": shaft["offset"]}))
+        rows.append(("coupling_stub",
+                     {"d": shaft["d_in"], "l": shaft["l_couple"]}))
+    return rows
+
+
+def _shaft_checks(design, shaft):
+    T_nmm = shaft["T_ecc"] * 1000.0
+    tau = 16.0 * T_nmm / (math.pi * shaft["d_ecc"] ** 3)
+    return [
+        cycloid.CheckResult(
+            "bore_fit",
+            shaft["d_ecc"] + 2.0 * shaft["c_bear"] <= 2.0 * design.hole_r + 1e-9,
+            {"d_ecc": shaft["d_ecc"], "d_bore": 2.0 * design.hole_r,
+             "c_bear": shaft["c_bear"]}),
+        cycloid.CheckResult(
+            "journal_covers",
+            shaft["d_ecc"] >= shaft["d_in"] - 1e-9,
+            {"d_ecc": shaft["d_ecc"], "d_in": shaft["d_in"]}),
+        cycloid.CheckResult(
+            "journal_torsion", tau <= SHAFT_TAU_ALLOW + 1e-9,
+            {"tau": tau, "tau_allow": SHAFT_TAU_ALLOW}),
+    ]
+
+
+_GUIDANCE_KEY = {
+    "bore_fit": ("guidance_bore_fit",
+                 lambda c, s: {"d_bore": c.values["d_bore"],
+                               "d_ecc": c.values["d_ecc"]}),
+    "journal_covers": ("guidance_journal_small",
+                       lambda c, s: {"d_in": c.values["d_in"],
+                                     "d_ecc": c.values["d_ecc"]}),
+    "journal_torsion": ("guidance_journal_torsion",
+                        lambda c, s: {"tau": c.values["tau"],
+                                      "tau_allow": c.values["tau_allow"]}),
+}
+
+
+def build_parts(design, T_in=None, coupling_reserve=None, c_bear=None,
+                l_ecc=None):
+    """All transmission parts for a cycloid Design.
+
+    Returns {"shaft", "carrier", "ring", "checks", "coupling", "guidance"}.
+    Without T_in (or without an eccentric stage) the shaft is None and the
+    checks empty; carrier and ring never depend on the torque.
+    """
+    has_stage = getattr(design, "front", None) is not None or \
+        getattr(design, "kind", "") == "cycloid"
+    shaft = None
+    checks = []
+    guidance = []
+    if T_in is not None and math.isfinite(float(T_in)) and has_stage:
+        shaft = shaft_sizes(design, float(T_in), c_bear=c_bear,
+                            l_ecc=l_ecc, coupling_reserve=coupling_reserve)
+        checks = _shaft_checks(design, shaft)
+        for check in checks:
+            if not check.passed and check.key in _GUIDANCE_KEY:
+                key, values = _GUIDANCE_KEY[check.key]
+                guidance.append((key, values(check, shaft)))
+    return {"shaft": shaft, "carrier": _carrier(design), "ring": _ring(design),
+            "checks": checks, "coupling": _coupling_table(design, shaft),
+            "guidance": guidance}
