@@ -84,7 +84,7 @@ left, right = st.columns(2)
 with left:
     st.subheader(t("section_checks"))
     for check in design.checks:
-        icon = "✅" if check.passed else "❌"
+        icon = "PASS" if check.passed else "FAIL"
         numbers = ", ".join("{} = {:.2f}".format(k, v)
                             if isinstance(v, (int, float))
                             else "{} = {}".format(k, v)

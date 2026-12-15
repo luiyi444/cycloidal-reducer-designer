@@ -26,6 +26,12 @@ class TestDesktop(unittest.TestCase):
         self.app.recalculate()
         self.assertIn("datos", self.app.status_label.cget("text").lower())
 
+    def test_overflow_input_shows_error_not_crash(self):
+        self.app.ratio_entry.delete(0, "end")
+        self.app.ratio_entry.insert(0, "1e999")
+        self.app.recalculate()
+        self.assertIn("datos", self.app.status_label.cget("text").lower())
+
     def test_decimal_comma_input(self):
         self.app.set_advanced_roller("4,5")   # helper del propio App
         self.app.recalculate()

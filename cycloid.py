@@ -276,8 +276,15 @@ def guidance_for(checks, language="es"):
 
 
 def parse_number(text):
-    """Parse a user-typed number accepting both '.' and ',' as decimal mark."""
-    return float(str(text).strip().replace(",", "."))
+    """Parse a user-typed number accepting both '.' and ',' as decimal mark.
+
+    Non-finite results ("1e999", "inf", "nan") raise ValueError: they are
+    input garbage, not numbers the solver can work with.
+    """
+    value = float(str(text).strip().replace(",", "."))
+    if not math.isfinite(value):
+        raise ValueError("not a finite number: {}".format(str(text).strip()))
+    return value
 
 
 @dataclass

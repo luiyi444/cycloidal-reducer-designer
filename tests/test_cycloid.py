@@ -132,6 +132,13 @@ class TestSolveSingle(unittest.TestCase):
         with self.assertRaises(ValueError):
             cycloid.parse_number("abc")
 
+    def test_parse_number_rejects_non_finite(self):
+        # "1e999" overflows to inf: it must be input garbage, not a number
+        # that later blows up int() conversions or loops forever
+        for text in ("1e999", "-1e999", "inf", "nan"):
+            with self.assertRaises(ValueError):
+                cycloid.parse_number(text)
+
     def test_input_validation(self):
         with self.assertRaises(ValueError):
             cycloid.solve_single(0.0, 120.0)
