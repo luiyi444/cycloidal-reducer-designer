@@ -9,7 +9,16 @@ from __future__ import annotations
 
 import math
 
+import i18n
+import parts
+
 LAYERS = ("PROFILE", "PITCH", "PINS", "ENVELOPE", "OUTPUT")
+
+_PART_LAYERS = {
+    "ring": ("RING", "RINGPINS"),
+    "carrier": ("CARRIER", "CARRIERPINS"),
+    "shaft": ("SHAFT", "JOURNAL", "BEARING"),
+}
 
 
 def _pairs(out, *code_value):
@@ -23,8 +32,42 @@ def _circle(out, layer, x, y, r):
            10, "%.6f" % x, 20, "%.6f" % y, 40, "%.6f" % r)
 
 
-def write_dxf(path, design):
-    """Write the design as DXF R12 ASCII (mm)."""
+def _line(out, layer, x1, y1, x2, y2):
+    _pairs(out, 0, "LINE", 8, layer,
+           10, "%.6f" % x1, 20, "%.6f" % y1, 11, "%.6f" % x2, 21, "%.6f" % y2)
+
+
+def _rect(out, layer, x1, y1, x2, y2):
+    _line(out, layer, x1, y1, x2, y1)
+    _line(out, layer, x2, y1, x2, y2)
+    _line(out, layer, x2, y2, x1, y2)
+    _line(out, layer, x1, y2, x1, y1)
+
+
+def _coupling_comments(out, design, T_in, coupling_reserve):
+    part_out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
+    for key, values in part_out["coupling"]:
+        _pairs(out, 999, "Coupling: " + i18n.t(key, "en", **values))
+
+
+def write_dxf(path, design, part="disc", T_in=None, coupling_reserve=None):
+    """Write the design as DXF R12 ASCII (mm).
+
+    part="disc" keeps the historical single-file output; "ring",
+    "carrier" and "shaft" write only that transmission part, with the
+    coupling table attached as 999 comments.
+    """
+    if part == "disc":
+        _write_disc(path, design)
+        return
+    if part not in _PART_LAYERS:
+        raise ValueError("unknown part: {}".format(part))
+    if part == "shaft" and T_in is None:
+        raise ValueError("part='shaft' needs the input torque T_in")
+    _write_part(path, design, part, T_in, coupling_reserve)
+
+
+def _write_disc(path, design):
     out = []
     _pairs(out, 0, "SECTION", 2, "HEADER")
     _pairs(out, 9, "$ACADVER", 1, "AC1009")
@@ -58,6 +101,58 @@ def write_dxf(path, design):
                 design.Rd * math.sin(a), design.hole_r)
 
     _pairs(out, 0, "ENDSEC", 0, "EOF")
+    with open(path, "w", encoding="ascii", newline="\n") as fh:
+        fh.write("\n".join(out) + "\n")
+
+
+def _write_part(path, design, part, T_in, coupling_reserve):
+    """One transmission part: front view (mm, Y up), side view at the
+    right of it (x from D_max), coupling table as 999 comments."""
+    out = []
+    _pairs(out, 0, "SECTION", 2, "HEADER")
+    _pairs(out, 9, "$ACADVER", 1, "AC1009")
+    _pairs(out, 9, "$INSUNITS", 70, "4")
+    _pairs(out, 0, "ENDSEC")
+
+    layers = _PART_LAYERS[part]
+    _pairs(out, 0, "SECTION", 2, "TABLES")
+    _pairs(out, 0, "TABLE", 2, "LAYER", 70, str(len(layers)))
+    for layer in layers:
+        _pairs(out, 0, "LAYER", 2, layer, 70, "0", 62, "7", 6, "CONTINUOUS")
+    _pairs(out, 0, "ENDTAB", 0, "ENDSEC")
+
+    _pairs(out, 0, "SECTION", 2, "ENTITIES")
+
+    if part == "ring":
+        _circle(out, "RING", 0.0, 0.0, design.R + design.Rr)
+        _circle(out, "RING", 0.0, 0.0, design.D_max / 2.0)
+        for j in range(design.Zp):
+            a = 2.0 * math.pi * j / design.Zp
+            _circle(out, "RINGPINS", design.R * math.cos(a),
+                    design.R * math.sin(a), 0.6 * design.Rr)
+    elif part == "carrier":
+        plate_r = design.Rd + design.r_pin + design.t_rim
+        _circle(out, "CARRIER", 0.0, 0.0, plate_r)
+        _circle(out, "CARRIER", 0.0, 0.0, design.Rd / 3.0)
+        for j in range(design.Z_out):
+            a = 2.0 * math.pi * j / design.Z_out
+            _circle(out, "CARRIERPINS", design.Rd * math.cos(a),
+                    design.Rd * math.sin(a), design.r_pin)
+    else:
+        shaft = parts.shaft_sizes(design, float(T_in),
+                                  coupling_reserve=coupling_reserve)
+        _circle(out, "BEARING", 0.0, 0.0, design.hole_r)
+        _circle(out, "JOURNAL", shaft["offset"], 0.0, shaft["d_ecc"] / 2.0)
+        _circle(out, "SHAFT", 0.0, 0.0, shaft["d_in"] / 2.0)
+        x0 = design.D_max
+        _rect(out, "JOURNAL", x0, -shaft["d_ecc"] / 2.0,
+              x0 + shaft["l_ecc"], shaft["d_ecc"] / 2.0)
+        _rect(out, "SHAFT", x0 + shaft["l_ecc"], -shaft["d_in"] / 2.0,
+              x0 + shaft["l_ecc"] + shaft["l_couple"], shaft["d_in"] / 2.0)
+
+    _pairs(out, 0, "ENDSEC")
+    _coupling_comments(out, design, T_in, coupling_reserve)
+    _pairs(out, 0, "EOF")
     with open(path, "w", encoding="ascii", newline="\n") as fh:
         fh.write("\n".join(out) + "\n")
 

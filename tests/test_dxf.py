@@ -5,6 +5,7 @@ import unittest
 
 import cycloid
 import dxf
+import parts
 
 
 class TestDxf(unittest.TestCase):
@@ -31,6 +32,52 @@ class TestDxf(unittest.TestCase):
         text = open(path, encoding="ascii").read()
         self.assertIn("AC1009", text)
         self.assertIn("$INSUNITS", text)
+
+
+class TestPartDxf(unittest.TestCase):
+    def setUp(self):
+        self.d = cycloid.solve_single(25.0, 120.0)
+        self.tmp = tempfile.mkdtemp()
+
+    def test_part_layers(self):
+        d = self.d
+        p = parts.build_parts(d, 50.0)
+        for part, layer in (("ring", "RING"), ("carrier", "CARRIERPINS")):
+            path = os.path.join(self.tmp, "p_%s.dxf" % part)
+            dxf.write_dxf(path, d, part=part)
+            text = open(path, encoding="ascii").read()
+            self.assertIn(layer, text)
+        # el eje: circulos de fuste y muñon con sus diametros exactos
+        path = os.path.join(self.tmp, "p_shaft.dxf")
+        dxf.write_dxf(path, d, part="shaft", T_in=50.0)
+        text = open(path, encoding="ascii").read()
+        self.assertIn("{:.6f}".format(p["shaft"]["d_in"] / 2.0), text)
+        self.assertIn("{:.6f}".format(p["shaft"]["d_ecc"] / 2.0), text)
+        # el eje sin par: ValueError, nunca una pieza falsa
+        with self.assertRaises(ValueError):
+            dxf.write_dxf(os.path.join(self.tmp, "bad.dxf"), d, part="shaft")
+        # disco: byte-idéntico al comportamiento actual (sin part=)
+        old = os.path.join(self.tmp, "old.dxf")
+        new = os.path.join(self.tmp, "new.dxf")
+        dxf.write_dxf(old, d)
+        dxf.write_dxf(new, d, part="disc")
+        self.assertEqual(open(old, encoding="ascii").read(),
+                         open(new, encoding="ascii").read())
+        # la tabla de acople viaja como comentarios 999 en cada pieza
+        carrier = os.path.join(self.tmp, "p_carrier.dxf")
+        dxf.write_dxf(carrier, d, part="carrier")
+        self.assertIn("Coupling", open(carrier, encoding="ascii").read())
+
+    def test_ring_geometry_round_trip(self):
+        p = parts.build_parts(self.d, 50.0)
+        path = os.path.join(self.tmp, "ring.dxf")
+        dxf.write_dxf(path, self.d, part="ring")
+        data = dxf.read_dxf(path)
+        ring_circles = [r for l, _x, _y, r in data["circles"] if l == "RING"]
+        self.assertAlmostEqual(p["ring"]["inner_r"], min(ring_circles), places=4)
+        self.assertAlmostEqual(p["ring"]["outer_r"], max(ring_circles), places=4)
+        pins = [c for c in data["circles"] if c[0] == "RINGPINS"]
+        self.assertEqual(len(pins), self.d.Zp)
 
 
 if __name__ == "__main__":
