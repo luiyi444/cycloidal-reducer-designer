@@ -100,8 +100,8 @@ the disc so the set assembles into a working transmission:
 | Part | What it is | Geometry the program gives you |
 |------|------------|--------------------------------|
 | Eccentric input shaft | Carries the motor torque into the disc | Stub Ø `d_in`, eccentric journal Ø `d_ecc` offset by `e`, bearing seat, reserved coupling stub |
-| Output carrier | Takes the disc's rotation to the output shaft | Plate, `Z_out` pin holes of `r_pin` on the pin circle `Rd`, central hub bore `Rd/3` |
-| Fixed ring | The hatched ring the rollers ride in | Bore `R + Rr`, outside `D_max/2`, `Zp` roller pockets of `0.6·Rr` on the pitch circle |
+| Output carrier | Takes the disc's rotation to the output shaft | Plate, `Z_out` output pins of radius `r_pin` on the pin circle `Rd`, central hub bore of radius `Rd/3` |
+| Fixed ring | The hatched ring the rollers ride in | Bore radius `R + Rr`, outside radius `D_max/2`, `Zp` roller pins of radius `0.6·Rr` on the pitch circle |
 
 The shaft is sized as a solid shaft in pure torsion at the eccentric
 stage: `T_ecc = T_in` for a single stage, `T_ecc = T_in · i1_real` when a
@@ -129,10 +129,10 @@ of the Parts section: disc bore (Ø and radius), eccentric bearing
 **One part per export.** The part selector above the export buttons
 (defaults to *Cycloid disc*) chooses what the three buttons write:
 
-- *Fixed ring* — two concentric circles (`RING`) plus the `Zp` roller
-  pockets (`RINGPINS`, Ø `0.6·Rr` on the pitch circle).
-- *Output carrier* — plate and hub bore (`CARRIER`) plus the `Z_out` pin
-  holes (`CARRIERPINS`).
+- *Fixed ring* — two concentric circles (`RING`) plus the `Zp` roller-pin
+  pattern (`RINGPINS`, radius `0.6·Rr` on the pitch circle).
+- *Output carrier* — plate and hub bore (`CARRIER`) plus the `Z_out`
+  output pins (`CARRIERPINS`).
 - *Eccentric input shaft* — front view (`BEARING` bore envelope,
   `JOURNAL` eccentric circle, `SHAFT` stub circle) and, in the DXF, a
   side view to the right of the front one with the journal and coupling
@@ -148,6 +148,91 @@ Every per-part file carries the coupling table as comments (DXF code
 you never open the app again. The disc export is unchanged by the
 selector: set it back to *Cycloid disc* for exactly the historical
 single-file output.
+
+## What to extrude, part by part
+
+The exports are 2D sketches in millimeters (Y up). They fix the in-plane
+geometry; thicknesses and widths are your call unless the coupling table
+states them. The rule that avoids most confusion: **a closed polyline or
+an outer circle is material to extrude; circles in a `*PINS` group,
+`BEARING`, `PITCH` or `ENVELOPE` are features to cut or references to
+check against.** The one genuinely counter-intuitive part is the shaft,
+treated last. All numbers below are the reference case (i = 25,
+D_max = 120, T = 10 N·m, every check passing).
+
+### Cycloid disc
+
+1. Extrude the `PROFILE` polyline — the closed disc outline — to your
+   disc thickness.
+2. Cut the `Z_out` output holes through: the `OUTPUT` circles of radius
+   `r_pin + e` (7.40 mm, at pitch radius `Rd` = 29.51 mm, 12 of them).
+   The extra `e` in the radius is the eccentricity clearance that lets
+   the carrier pins roll inside them. The bare `OUTPUT` circle at the
+   center (radius `Rd`) is only the hole pattern's pitch — reference,
+   do not cut it.
+3. Bore the central hole for the eccentric bearing: Ø `2·hole_r` =
+   14.81 mm, through. This one is not drawn in the disc sketch (the disc
+   export keeps its historical content) — take it from the coupling
+   table.
+4. Do not extrude `PITCH` (pitch circle), `PINS` (the `Zp` rollers —
+   they belong to the ring side) or `ENVELOPE` (allowed outside
+   diameter).
+
+### Eccentric input shaft
+
+This part is **two cylinders on parallel axes `e` apart — never revolve
+it**. The offset between the stub axis and the journal axis *is* the
+eccentricity that makes the disc orbit; centering the journal would stop
+the machine from working.
+
+1. Extrude the `JOURNAL` circle (Ø `d_ecc` = 11.81 mm, centered at
+   (`e`, 0) = (2.40, 0)) by `l_ecc` = 11.81 mm. This is the lobe that
+   enters the disc's bearing seat.
+2. Extrude the `SHAFT` circle (Ø `d_in` = 10.84 mm, centered at (0, 0))
+   by `l_couple` = 16.26 mm, starting at the journal's far face. This is
+   the stub you couple to the motor — keyway, clamping set or flange is
+   your design.
+3. Join both extrusions into one body. Axial order: journal first (into
+   the disc), stub outward.
+4. The `BEARING` circle (Ø `2·hole_r` = 14.81 mm at (0, 0)) is a
+   reference — the disc bore the eccentric bearing sits in. Check your
+   bearing's outside diameter against it; never extrude it.
+
+The DXF adds a side view to the right of the front one, with the journal
+and stub lengths drawn as rectangles. The Fusion and Inventor exports
+are front view only — take the two lengths from the coupling-table
+comments inside the file.
+
+### Output carrier
+
+1. Extrude the outer `CARRIER` circle (Ø `2·plate_r` = 81.02 mm) to your
+   plate thickness.
+2. Extrude the `CARRIERPINS` circles (radius `r_pin` = 5.00 mm at radius
+   `Rd` = 29.51 mm, 12 of them) as **pins protruding from one face —
+   they are pins, not holes**. Their length is your call: long enough to
+   cross the disc's output holes plus whatever spacers or roller
+   bearings you fit on them.
+3. Cut the small `CARRIER` circle (radius `Rd/3` = 9.84 mm) through as
+   the hub bore for your output shaft.
+
+### Fixed ring
+
+1. Extrude the annulus between the two `RING` circles — bore Ø
+   `2·(R + Rr)` = 108.00 mm, outside Ø `D_max` = 120.00 mm — to the ring
+   width (your call). This bore is the roller chamber: the disc profile
+   stays well inside it even while orbiting (largest disc diameter
+   96.79 mm here, plus the `e` orbit — under 102 mm against the
+   108.00 mm bore).
+2. The `RINGPINS` circles (radius `0.6·Rr` = 2.40 mm at radius
+   `R` = 50 mm, `Zp` = 26 of them) are the **roller-pin pattern**, not
+   features to cut in the annulus. At the roller plane the ring has no
+   material inside its bore — the disc lobes sweep through there — so
+   the rollers ride on pins carried by a small pin plate bolted to the
+   ring, the same pin-plate construction as the output carrier.
+   Extrude this pattern as pins (Ø `1.2·Rr` = 4.80 mm) on that plate and
+   fit roller sleeves of Ø `2·Rr` = 8.00 mm over them: the sleeve
+   outside diameter is the rolling surface the disc profile was
+   generated against.
 
 ## Reference case
 
