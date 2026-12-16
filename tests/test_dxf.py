@@ -1,4 +1,5 @@
 """Tests of the DXF R12 export and its minimal reader."""
+import math
 import os
 import tempfile
 import unittest
@@ -16,14 +17,40 @@ class TestDxf(unittest.TestCase):
         data = dxf.read_dxf(path)
         self.assertIn("PROFILE", data["layers"])
         poly = data["polylines"]["PROFILE"]
-        self.assertEqual(len(poly), len(design.profile))
+        self.assertEqual(len(poly), len(cycloid.export_profile(design)))
         self.assertAlmostEqual(poly[0][0], design.profile[0][0], places=4)
         self.assertAlmostEqual(poly[0][1], design.profile[0][1], places=4)
         circles = dict((l, r) for l, _x, _y, r in data["circles"])
-        self.assertIn("PITCH", circles)
-        self.assertAlmostEqual(circles["PITCH"], design.R, places=4)
-        pin_count = sum(1 for l, *_ in data["circles"] if l == "PINS")
-        self.assertEqual(pin_count, design.Zp)
+        self.assertAlmostEqual(circles["BORE"], design.bore_r, places=4)
+        # OUTPUT holds the pitch circle plus the Z_out holes
+        output = [r for l, _x, _y, r in data["circles"] if l == "OUTPUT"]
+        self.assertAlmostEqual(max(output), design.Rd, places=4)
+        self.assertAlmostEqual(min(output), design.hole_r, places=4)
+
+    def test_disc_is_its_own_piece(self):
+        # the disc file carries no ring-gear construction: the profile,
+        # its bore and the output holes only - rollers and pitch belong
+        # to the ring part export
+        design = cycloid.solve_single(25.0, 120.0)
+        path = os.path.join(tempfile.mkdtemp(), "disc.dxf")
+        dxf.write_dxf(path, design)
+        data = dxf.read_dxf(path)
+        self.assertEqual(set(data["polylines"]), {"PROFILE"})
+        layers = {l for l, *_ in data["circles"]}
+        self.assertEqual(layers, {"BORE", "OUTPUT"})
+
+    def test_profile_resolution_is_cad_smooth(self):
+        # 120 points per lobe: the longest chord stays far below what a
+        # CAD viewport can resolve as a facet
+        design = cycloid.solve_single(25.0, 120.0)
+        path = os.path.join(tempfile.mkdtemp(), "smooth.dxf")
+        dxf.write_dxf(path, design)
+        poly = dxf.read_dxf(path)["polylines"]["PROFILE"]
+        chords = [math.hypot(poly[k + 1][0] - poly[k][0],
+                             poly[k + 1][1] - poly[k][1])
+                  for k in range(len(poly) - 1)]
+        self.assertEqual(len(poly), 120 * design.Zp)
+        self.assertLess(max(chords), 1.2)   # genuine valley corners only
 
     def test_header_and_closure(self):
         design = cycloid.solve_single(25.0, 120.0)

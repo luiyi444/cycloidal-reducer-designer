@@ -128,6 +128,30 @@ class TestSolveSingle(unittest.TestCase):
         # the output hole radius stays the RV rule: r_pin + e
         self.assertAlmostEqual(d.hole_r, d.r_pin + d.e, places=9)
 
+    def test_export_profile_resolution_and_accuracy(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        p = cycloid.export_profile(d)
+        # 120 points per lobe for the CAD exports, never below the
+        # on-screen density
+        self.assertEqual(len(p), 120 * d.Zp)
+        self.assertEqual(p[0], d.profile[0])   # same tau = 0 anchor
+        # and it stays faithful to the working profile: interpolation
+        # against the dense polyline deviates well under a tenth of a
+        # millimeter everywhere (the residual sits at the genuine valley
+        # corners, where r falls steeply between two samples)
+        import math
+        rr = [math.hypot(x, y) for x, y in p]
+        worst = 0.0
+        for x, y in d.profile:
+            r = math.hypot(x, y)
+            th = math.atan2(y, x) % (2.0 * math.pi)
+            k = th / (2.0 * math.pi) * len(rr)
+            k0, k1 = int(k) % len(rr), (int(k) + 1) % len(rr)
+            frac = k - int(k)
+            worst = max(worst, abs(r - (rr[k0] * (1 - frac)
+                                        + rr[k1] * frac)))
+        self.assertLess(worst, 0.05)
+
     def test_alternatives_order(self):
         alts = cycloid.solve_single(25.0, 120.0).alternatives
         self.assertEqual([a["Zc"] for a in alts], [24, 26, 23])

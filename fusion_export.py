@@ -1,23 +1,25 @@
 """Fusion 360 script generator: pastes the profile straight into a sketch.
 
 generate_fusion_script(design) returns a complete Fusion 360 API script
-(Python 3, the Scripts and Add-Ins editor runs it verbatim). The disc
-profile is embedded as coordinate literals and drawn as one fitted
-spline; the pitch, envelope and output circles travel on the same sketch
-as construction references, plus the Zp roller circles on the fixed ring
-(the DXF's PINS layer) and the output pin holes. The spline is left open
+(Python 3, the Scripts and Add-Ins editor runs it verbatim). The disc is
+its own piece: the profile is embedded as coordinate literals and drawn
+as one fitted spline, plus the BORE circle and the output-pin holes.
+Nothing of the fixed ring or its rollers rides in the disc sketch - the
+ring has its own part script.
+
+The spline fit points come from the high-resolution export profile
+(cycloid.export_profile, 120 points per lobe) subsampled to at most 780
+points: each fit point is accurate to the dense polyline, and the fitted
+spline smooths the tiny residual between them. The spline is left open
 on purpose - Fusion fits a closed loop poorly through hundreds of
 points, so the profile ships open and the user closes it in CAD (or
 extrudes the DXF path).
-
-The point list is subsampled to at most 400 points to keep the generated
-script light; the first point always survives so the test anchor and the
-visual shape match the full profile.
 """
 from __future__ import annotations
 
 import math
 
+import cycloid
 import i18n
 import parts
 
@@ -30,15 +32,10 @@ MM = 0.1
 PROFILE = [
     {profile},
 ]
-PITCH_R = {pitch_r:.6f}
-ENVELOPE_R = {envelope_r:.6f}
 OUTPUT_R = {output_r:.6f}
 BORE_R = {bore_r:.6f}
 PIN_HOLES = [
     {holes},
-]
-ROLLERS = [
-    {rollers},
 ]
 
 
@@ -56,14 +53,9 @@ def run(context):
         curves.sketchFittedSplines.add(points)
         center = adsk.core.Point3D.create(0.0, 0.0, 0.0)
         circles = curves.sketchCircles
-        circles.addByCenterRadius(center, PITCH_R * MM)
-        circles.addByCenterRadius(center, ENVELOPE_R * MM)
         circles.addByCenterRadius(center, OUTPUT_R * MM)
         circles.addByCenterRadius(center, BORE_R * MM)
         for x, y, r in PIN_HOLES:
-            circles.addByCenterRadius(
-                adsk.core.Point3D.create(x * MM, y * MM, 0.0), r * MM)
-        for x, y, r in ROLLERS:
             circles.addByCenterRadius(
                 adsk.core.Point3D.create(x * MM, y * MM, 0.0), r * MM)
     except:
@@ -159,22 +151,16 @@ def generate_fusion_script(design, part="disc", T_in=None,
         return _PART_TEMPLATE.format(
             part_name=i18n.t("part_" + part, "en"), i_real=design.i_real,
             zc=design.Zc, circles=data, calls=calls, coupling=coupling)
-    step = max(1, math.ceil(len(design.profile) / 400))
+    full = cycloid.export_profile(design)
+    step = max(1, len(full) // 780)
     profile = ",\n    ".join("({:.6f}, {:.6f})".format(x, y)
-                             for x, y in design.profile[::step])
+                             for x, y in full[::step])
     holes = ",\n    ".join(
         "({:.6f}, {:.6f}, {:.6f})".format(
             design.Rd * math.cos(2.0 * math.pi * j / design.Z_out),
             design.Rd * math.sin(2.0 * math.pi * j / design.Z_out),
             design.hole_r)
         for j in range(design.Z_out))
-    rollers = ",\n    ".join(
-        "({:.6f}, {:.6f}, {:.6f})".format(
-            design.R * math.cos(2.0 * math.pi * j / design.Zp),
-            design.R * math.sin(2.0 * math.pi * j / design.Zp),
-            design.Rr)
-        for j in range(design.Zp))
-    return _TEMPLATE.format(profile=profile, holes=holes, rollers=rollers,
+    return _TEMPLATE.format(profile=profile, holes=holes,
                             i_real=design.i_real, zc=design.Zc,
-                            pitch_r=design.R, envelope_r=design.D_max / 2.0,
                             output_r=design.Rd, bore_r=design.bore_r)

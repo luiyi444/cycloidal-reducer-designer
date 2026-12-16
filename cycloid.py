@@ -106,6 +106,19 @@ def profile_working(R, e, Zp, Rr, n=720):
     return pts
 
 
+def export_profile(design, per_lobe=120):
+    """High-resolution profile for the CAD exports.
+
+    The on-screen profile (720 points, ~29 per lobe) is light to compute
+    and smooth on a canvas, but a sketch built from it shows facets when
+    a CAD user zooms in. The exporters rebuild the profile with
+    `per_lobe` points per lobe instead: for the reference case that is
+    120 * 26 = 3120 points, chord sagitta below 0.1 um at D_max = 120.
+    """
+    n = min(max(int(per_lobe) * design.Zp, 720), 14400)
+    return profile_working(design.R, design.e, design.Zp, design.Rr, n)
+
+
 def _rollers_cover_center(R, e, Zp, Rr, n=720):
     """True when rollers of radius Rr reach the disc center along any part
     of the trochoid: the swept region then covers the center and no

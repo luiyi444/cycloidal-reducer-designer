@@ -21,12 +21,13 @@ class TestFusionScript(unittest.TestCase):
         design = cycloid.solve_single(25.0, 120.0)
         text = fusion_export.generate_fusion_script(design)
         compile(text, "generated_fusion.py", "exec")     # sigue siendo valido
-        # lista ROLLERS con Zp rodillos de radio Rr, dibujada como la capa
-        # PINS del DXF y como el esquema de la interfaz
-        self.assertIn("ROLLERS = [", text)
-        self.assertEqual(
-            text.count(", {:.6f})".format(design.Rr)), design.Zp)
-        self.assertIn("for x, y, r in ROLLERS", text)
+        # el disco es su propia pieza: nada del anillo fijo viaja en su
+        # script - los rodillos viven en el export de la corona
+        self.assertNotIn("ROLLERS", text)
+        self.assertNotIn("PITCH_R", text)
+        self.assertNotIn("ENVELOPE_R", text)
+        ring = fusion_export.generate_fusion_script(design, part="ring")
+        self.assertIn("Coupling", ring)   # los rodillos, en la pieza anillo
 
     def test_part_scripts(self):
         d = cycloid.solve_single(25.0, 120.0)
@@ -70,7 +71,7 @@ class TestFusionScript(unittest.TestCase):
         compile(text, "disc.py", "exec")
         self.assertIn("MM = 0.1", text)
         self.assertIn("x * MM, y * MM", text)          # profile points
-        self.assertIn("PITCH_R * MM", text)            # construction circles
+        self.assertIn("OUTPUT_R * MM", text)           # construction circles
         self.assertIn("r * MM", text)                  # hole/roller loops
         self.assertNotIn("create(x, y, 0.0)", text)    # old raw-mm call
 

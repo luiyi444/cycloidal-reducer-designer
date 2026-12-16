@@ -182,7 +182,7 @@ def _draw_disc(v):
             a = 2.0 * math.pi * j / d.Zp
             v.circle(d.R * math.cos(a), d.R * math.sin(a), d.Rr,
                      outline="rollers")
-        pts = d.profile[::max(1, len(d.profile) // 240)]
+        pts = d.profile
         poly = []
         for x, y in pts:
             poly.extend(v.xy(x, y))

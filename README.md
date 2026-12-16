@@ -67,27 +67,27 @@ parts panel.
 
 ## Using the exports
 
-The three buttons write the disc geometry you see on the schematic —
-profile, pitch, envelope, output pins — as 2D sketch data in
-millimeters. Building the solid (extrude, addendums, keyways, tolerances)
-happens in your CAD tool, starting from one of these:
+Every transmission part exports on its own — disc, fixed ring, output
+carrier, roller pin plate, eccentric shaft — so the disc sketch never
+mixes with the ring gear or its roller pins. The part selector above the
+buttons chooses the piece (or *all*, which writes one file per part).
+Geometry arrives as 2D sketch data in millimeters; building the solid
+(extrude, addendums, keyways, tolerances) happens in your CAD tool,
+starting from one of these:
 
 **DXF (`.dxf`) — universal CAD interchange.** Open it with any CAD
 (AutoCAD, Inventor, SolidWorks, FreeCAD, LibreCAD, or Fusion's
-*Insert → Insert DXF*). Each group sits on its own layer, so you can
-switch them off independently: `PROFILE` is the closed disc outline as a
-polyline, `PITCH` the disc pitch circle, `PINS` the rollers riding the
-fixed ring, `ENVELOPE` the allowed outside diameter, `BORE` the central
-bearing bore, and `OUTPUT` the output-pin pitch circle plus the pin
-holes. To model the disc, extrude the closed `PROFILE` polyline, cut the
-`OUTPUT` holes and the `BORE` circle, all to the disc thickness.
+*Insert → Insert DXF*). The disc file holds the closed `PROFILE`
+polyline — rebuilt at 120 points per lobe for the export, so the lobes
+read as smooth curves at any zoom — plus the `BORE` central bearing bore
+and `OUTPUT`, the output-pin pitch circle and holes. Nothing else: the
+ring's rollers and pitch belong to the ring part file.
 
 **Fusion 360 script (`.py`) — one-click sketch.** In Fusion 360 open the
 *Utilities* tab → *Add-Ins* → *Scripts and Add-Ins*, press the green `+`
 under Scripts, point it at the exported file, select it and press *Run*.
-The script draws the profile as a fitted spline plus the pitch, envelope,
-output and bearing-bore circles as construction geometry, the fixed-ring
-rollers and the output pin holes, in the active design. The spline ships open on
+The script draws the disc as one fitted spline through high-resolution
+sample points, plus the output and bearing-bore circles. The spline ships open on
 purpose — Fusion fits a closed loop poorly through hundreds of points —
 so close it in the sketch (a coincident constraint between the first and
 last points, or a quick trim) before extruding. If you prefer zero
@@ -95,16 +95,21 @@ cleanup, insert the DXF instead.
 
 **Inventor snippet (`.txt`) — iLogic rule.** With a part document open,
 open the iLogic browser (Manage tab → *Add Rule*), paste the snippet
-body and run the rule. It draws the closed profile polygon, the pitch, envelope, output and
-bearing-bore circles, the fixed-ring rollers and the output pin
-holes on the third origin work plane (XY) of the active document. The
-body is plain VB.NET for iLogic; VBA users should wrap it in their own
-`Sub … End Sub` and re-add VBA's object assignment (`Set`), which the
-snippet deliberately omits.
+body and run the rule. The disc profile is drawn as one fitted spline
+(through an `ObjectCollection` of sample points; the body tries
+`SketchSplines.Add` first and falls back to `SketchSplinesFitted` for
+older releases), and the bore and output circles follow with
+`SketchCircles.AddByCenterRadius`, all on the third origin work plane
+(XY) of the active document. The body is plain VB.NET for iLogic; VBA
+users should wrap it in their own `Sub … End Sub`, re-add VBA's object
+assignment (`Set`), which the snippet deliberately omits, and replace
+the `Try/Catch` with `On Error GoTo` handling.
 
-All three subsample the profile to at most 400 points — visually
-identical to the 720-point preview, light enough to keep CAD sketches
-fast. The export always reflects the design currently on screen.
+The disc profile is rebuilt for the exports at 120 points per lobe
+(3120 points for the reference case — chord sagitta below 3 µm): the
+DXF polyline and the Fusion/Inventor spline fit points come from that
+dense curve, so the lobes are smooth in CAD, not faceted. The export
+always reflects the design currently on screen.
 
 Units: the DXF is millimeters (`$INSUNITS = 4`). The Fusion and
 Inventor APIs measure internally in centimeters, so their scripts embed
@@ -179,9 +184,10 @@ single-file output.
 The exports are 2D sketches in millimeters (Y up). They fix the in-plane
 geometry; thicknesses and widths are your call unless the coupling table
 states them. The rule that avoids most confusion: **a closed polyline or
-an outer circle is material to extrude; circles in a `*PINS` group,
-`BEARING`, `PITCH` or `ENVELOPE` are features to cut or references to
-check against.** The one genuinely counter-intuitive part is the
+an outer circle is material to extrude; circles in a `*PINS` group or
+`BEARING` are features to cut or references to check against.** Each
+part file carries only its own geometry — the disc has no ring
+construction in it. The one genuinely counter-intuitive part is the
 eccentric shaft. All numbers below are the reference case (i = 25,
 D_max = 120, T = 10 N·m, every check passing).
 
@@ -200,9 +206,9 @@ D_max = 120, T = 10 N·m, every check passing).
    eccentricity (`bore_r` = 3·e by default) and never with the output
    pins: changing `r_pin` or `Z_out` only moves and resizes the `OUTPUT`
    holes, nothing else on the disc.
-4. Do not extrude `PITCH` (pitch circle), `PINS` (the `Zp` rollers —
-   they belong to the ring side) or `ENVELOPE` (allowed outside
-   diameter).
+4. The disc file contains nothing else — the pitch circle and the
+   `Zp` rollers belong to the fixed ring, and they live in the ring
+   part export.
 
 ### Eccentric input shaft
 

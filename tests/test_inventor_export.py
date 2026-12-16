@@ -11,23 +11,25 @@ class TestInventorSnippet(unittest.TestCase):
         design = cycloid.solve_single(25.0, 120.0)
         text = inventor_export.generate_inventor_snippet(design)
         self.assertIn("CreatePoint2d", text)
-        self.assertIn("AddByTwoPoints", text)
+        # perfil como spline ajustada (con fallback a la API antigua),
+        # nunca como cadena de segmentos rectos: el disco sale liso
+        self.assertIn("SketchSplines.Add(fitPts)", text)
+        self.assertIn("SketchSplinesFitted.Add(fitPts)", text)
+        self.assertNotIn("AddByTwoPoints", text)
         self.assertIn("AddByCenterRadius", text)
         x0, y0 = design.profile[0]
         self.assertIn(f"{x0:.6f}", text)
         self.assertLess(text.count("Sub "), text.count("End Sub"))
         self.assertNotIn("Set ", text)   # iLogic is VB.NET: no Set statements
 
-    def test_snippet_draws_fixed_ring_rollers(self):
+    def test_snippet_keeps_ring_out_of_the_disc(self):
         design = cycloid.solve_single(25.0, 120.0)
         text = inventor_export.generate_inventor_snippet(design)
-        # Zp rodillos de radio Rr sobre el circulo de paso, como la capa
-        # PINS del DXF y como el esquema de la interfaz
-        self.assertEqual(
-            text.count("), {:.6f} * MM)".format(design.Rr)), design.Zp)
-        first = "tg.CreatePoint2d({:.6f} * MM, 0.000000 * MM), {:.6f} * MM)".format(
-            design.R, design.Rr)
-        self.assertIn(first, text)   # primer rodillo en (R, 0)
+        # el disco es su propia pieza: sin rodillos ni circulo de paso -
+        # eso vive en el export de la corona (RING / RINGPINS)
+        self.assertNotIn("{:.6f} * MM)".format(design.Rr), text)
+        ring = inventor_export.generate_inventor_snippet(design, part="ring")
+        self.assertEqual(ring.count("AddByCenterRadius"), 2 + design.Zp)
 
     def test_part_snippets(self):
         d = cycloid.solve_single(25.0, 120.0)
@@ -78,7 +80,8 @@ class TestInventorSnippet(unittest.TestCase):
         x0, y0 = d.profile[0]
         self.assertIn(
             "CreatePoint2d({:.6f} * MM, {:.6f} * MM)".format(x0, y0), text)
-        self.assertIn("{:.6f} * MM)".format(d.R), text)   # pitch radius
+        # the bore circle carries its radius through the MM conversion
+        self.assertIn("{:.6f} * MM)".format(d.bore_r), text)
         # no raw-mm draw call survives
         self.assertNotIn(
             "CreatePoint2d({:.6f}, {:.6f})".format(x0, y0), text)

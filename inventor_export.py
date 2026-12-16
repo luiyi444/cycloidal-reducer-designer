@@ -3,19 +3,22 @@
 generate_inventor_snippet(design) returns a body meant to be pasted into
 an iLogic rule (VB.NET: plain object assignment, no Set) or, for VBA
 users, into a self-declared procedure after re-adding VBA's object
-assignment rules. It chains the profile polygon with
-SketchLines.AddByTwoPoints over TransientGeometry.CreatePoint2d literals
-and adds the pitch, envelope, output and output-pin circles with
-SketchCircles.AddByCenterRadius, plus the Zp roller circles riding the
-fixed ring (the DXF's PINS layer and the on-screen schematic).
+assignment rules. The disc is its own piece: the profile is drawn as one
+fitted spline through high-resolution sample points (each added to an
+ObjectCollection with TransientGeometry.CreatePoint2d literals; the API
+name differs across Inventor releases, so the body tries
+SketchSplines.Add first and falls back to SketchSplinesFitted), plus the
+bore and output-pin circles with SketchCircles.AddByCenterRadius. The
+fixed ring and its rollers have their own part snippet.
 
-Same subsampling as the Fusion generator: at most 400 points, first point
-always kept, loop closed by joining the last point back to the first.
+Fit points come from the high-resolution export profile subsampled to at
+most 780 points, so the spline shape matches the dense DXF polyline.
 """
 from __future__ import annotations
 
 import math
 
+import cycloid
 import i18n
 import parts
 
@@ -89,42 +92,31 @@ def generate_inventor_snippet(design, part="disc", T_in=None,
         head = _HEADER.format(i_real=design.i_real, zc=design.Zc)
         return head + "\n".join(
             _part_circle_lines(design, part, T_in, coupling_reserve)) + "\n"
-    step = max(1, math.ceil(len(design.profile) / 400))
-    pts = design.profile[::step]
+    full = cycloid.export_profile(design)
+    step = max(1, len(full) // 780)
+    pts = full[::step]
     lines = [_HEADER.format(i_real=design.i_real, zc=design.Zc)]
-    for i in range(len(pts)):
-        x1, y1 = pts[i]
-        x2, y2 = pts[(i + 1) % len(pts)]
+    lines.append("' cycloid disc profile as one fitted spline")
+    lines.append("Dim fitPts = ThisApplication.TransientObjects."
+                 "CreateObjectCollection()")
+    for x, y in pts:
         lines.append(
-            "Call sk.SketchLines.AddByTwoPoints("
-            "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM), "
-            "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM))".format(
-                x1, y1, x2, y2))
+            "fitPts.Add(tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM))"
+            .format(x, y))
+    lines.append("Try")
+    lines.append("    sk.SketchSplines.Add(fitPts)")
+    lines.append("Catch")
+    lines.append("    sk.SketchSplinesFitted.Add(fitPts)")
+    lines.append("End Try")
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
                  "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
                  " {:.6f} * MM)"
-                 .format(design.R))
-    lines.append("Call sk.SketchCircles.AddByCenterRadius("
-                 "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
-                 " {:.6f} * MM)"
-                 .format(design.D_max / 2.0))
+                 .format(design.Rd))
     lines.append("' eccentric bearing bore in the disc")
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
                  "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
                  " {:.6f} * MM)"
                  .format(design.bore_r))
-    lines.append("' rollers on the fixed ring")
-    for j in range(design.Zp):
-        a = 2.0 * math.pi * j / design.Zp
-        lines.append(
-            "Call sk.SketchCircles.AddByCenterRadius("
-            "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM), {:.6f} * MM)".format(
-                design.R * math.cos(a), design.R * math.sin(a),
-                design.Rr))
-    lines.append("Call sk.SketchCircles.AddByCenterRadius("
-                 "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
-                 " {:.6f} * MM)"
-                 .format(design.Rd))
     for j in range(design.Z_out):
         a = 2.0 * math.pi * j / design.Z_out
         lines.append(

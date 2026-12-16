@@ -1,18 +1,20 @@
 """DXF R12 ASCII export of a design, plus a minimal reader for the tests.
 
-Millimeters, Y up. The disc profile is a closed POLYLINE on PROFILE; the
-pitch circle, the ring rollers, the allowed envelope and the output pin
-ring are CIRCLE entities on their own layers so a CAD user can switch
-each group off independently.
+Millimeters, Y up. Every transmission part is its own file: the disc is a
+closed high-resolution POLYLINE on PROFILE plus its BORE and OUTPUT
+holes, and the ring, carrier, pin plate and shaft carry only their own
+geometry, so nothing of the ring gear or its pins rides inside the disc
+sketch.
 """
 from __future__ import annotations
 
 import math
 
+import cycloid
 import i18n
 import parts
 
-LAYERS = ("PROFILE", "PITCH", "PINS", "ENVELOPE", "OUTPUT", "BORE")
+LAYERS = ("PROFILE", "OUTPUT", "BORE")
 
 _PART_LAYERS = {
     "ring": ("RING", "RINGPINS"),
@@ -78,17 +80,11 @@ def _write_disc(path, design):
     _pairs(out, 0, "SECTION", 2, "ENTITIES")
 
     _pairs(out, 0, "POLYLINE", 8, "PROFILE", 66, "1", 70, "1")
-    for x, y in design.profile:
+    for x, y in cycloid.export_profile(design):
         _pairs(out, 0, "VERTEX", 8, "PROFILE",
                10, "%.6f" % x, 20, "%.6f" % y)
     _pairs(out, 0, "SEQEND", 8, "PROFILE")
 
-    _circle(out, "PITCH", 0.0, 0.0, design.R)
-    for j in range(design.Zp):
-        a = 2.0 * math.pi * j / design.Zp
-        _circle(out, "PINS", design.R * math.cos(a), design.R * math.sin(a),
-                design.Rr)
-    _circle(out, "ENVELOPE", 0.0, 0.0, design.D_max / 2.0)
     _circle(out, "BORE", 0.0, 0.0, design.bore_r)
     _circle(out, "OUTPUT", 0.0, 0.0, design.Rd)
     for j in range(design.Z_out):
