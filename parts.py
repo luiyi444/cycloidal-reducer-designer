@@ -42,11 +42,11 @@ def shaft_sizes(design, T_in, c_bear=None, l_ecc=None, coupling_reserve=None):
     d_in = _shaft_diameter(T_ecc)
     if not math.isfinite(d_in) or d_in <= 0.0:
         raise ValueError("input torque is too large to size a shaft")
-    c = max(0.2 * design.hole_r, _C_BEAR_MIN) if c_bear is None \
+    c = max(0.2 * design.bore_r, _C_BEAR_MIN) if c_bear is None \
         else max(float(c_bear), _C_BEAR_MIN)
     # Largest journal that still leaves the bearing wall inside the disc
     # bore; grown to the torsion minimum when the torque demands more.
-    d_ecc = max(2.0 * design.hole_r - 2.0 * c, d_in)
+    d_ecc = max(2.0 * design.bore_r - 2.0 * c, d_in)
     if l_ecc is None:
         length = d_ecc
     else:
@@ -91,13 +91,13 @@ def _pin_plate(design):
         a = 2.0 * math.pi * k / design.Zp
         pins.append((design.R * math.cos(a), design.R * math.sin(a), pin_r))
     return {"plate_r": design.R + pin_r + design.t_rim,
-            "bore_r": design.hole_r + design.e,
+            "bore_r": design.bore_r + design.e,
             "pin_r": pin_r, "pin_r_pos": design.R, "pins": pins}
 
 
 def _coupling_table(design, shaft):
     """(key, values) rows the UI and every export attach to each part."""
-    rows = [("coupling_bore", {"d": 2.0 * design.hole_r, "r": design.hole_r})]
+    rows = [("coupling_bore", {"d": 2.0 * design.bore_r, "r": design.bore_r})]
     if shaft is not None:
         rows.append(("coupling_bearing",
                      {"idd": shaft["d_ecc"], "od": shaft["d_ecc"] + 2.0 * shaft["c_bear"],
@@ -115,8 +115,8 @@ def _shaft_checks(design, shaft):
     return [
         cycloid.CheckResult(
             "bore_fit",
-            shaft["d_ecc"] + 2.0 * shaft["c_bear"] <= 2.0 * design.hole_r + 1e-9,
-            {"d_ecc": shaft["d_ecc"], "d_bore": 2.0 * design.hole_r,
+            shaft["d_ecc"] + 2.0 * shaft["c_bear"] <= 2.0 * design.bore_r + 1e-9,
+            {"d_ecc": shaft["d_ecc"], "d_bore": 2.0 * design.bore_r,
              "c_bear": shaft["c_bear"]}),
         cycloid.CheckResult(
             "journal_covers",

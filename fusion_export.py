@@ -105,7 +105,7 @@ def _part_geometry(design, part, T_in, coupling_reserve):
     if part == "shaft":
         out = parts.require_exportable_shaft(design, T_in, coupling_reserve)
         s = out["shaft"]
-        return ([(0.0, 0.0, design.hole_r),
+        return ([(0.0, 0.0, design.bore_r),
                  (s["offset"], 0.0, s["d_ecc"] / 2.0),
                  (0.0, 0.0, s["d_in"] / 2.0)], out["coupling"])
     out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
@@ -177,4 +177,4 @@ def generate_fusion_script(design, part="disc", T_in=None,
     return _TEMPLATE.format(profile=profile, holes=holes, rollers=rollers,
                             i_real=design.i_real, zc=design.Zc,
                             pitch_r=design.R, envelope_r=design.D_max / 2.0,
-                            output_r=design.Rd, bore_r=design.hole_r)
+                            output_r=design.Rd, bore_r=design.bore_r)

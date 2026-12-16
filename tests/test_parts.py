@@ -14,7 +14,7 @@ import rv
 
 class TestParts(unittest.TestCase):
     def setUp(self):
-        self.d = cycloid.solve_single(25.0, 120.0)   # R=50, e=2.4, hole_r=7.4
+        self.d = cycloid.solve_single(25.0, 120.0)   # R=50, e=2.4, bore_r=7.21
 
     def test_shaft_sizing_formulas(self):
         s = parts.shaft_sizes(self.d, 100.0)
@@ -22,10 +22,10 @@ class TestParts(unittest.TestCase):
         self.assertAlmostEqual(s["d_in"],
                                (16 * 100.0 * 1000.0 / (math.pi * 40.0)) ** (1 / 3),
                                places=6)
-        c_bear = max(0.2 * self.d.hole_r, 1.5)
+        c_bear = max(0.2 * self.d.bore_r, 1.5)
         # con par pequeno el muñon manda el ajuste al taladro del disco
         small = parts.shaft_sizes(self.d, 1.0)
-        self.assertAlmostEqual(small["d_ecc"], 2 * self.d.hole_r - 2 * c_bear,
+        self.assertAlmostEqual(small["d_ecc"], 2 * self.d.bore_r - 2 * c_bear,
                                places=6)
         self.assertEqual(small["offset"], self.d.e)
         self.assertAlmostEqual(small["l_ecc"], small["d_ecc"], places=6)
@@ -59,12 +59,28 @@ class TestParts(unittest.TestCase):
         self.assertIn("journal_torsion", keys)
 
     def test_bore_fit_fails_with_tiny_manual_bore(self):
-        # override r_pin=2.0 -> hole_r=4.4: con par grande el muñon no cabe
-        d2 = cycloid.solve_single(25.0, 120.0, r_pin=2.0)
+        # override bore_r=3.0: con par grande el muñon no cabe en el taladro
+        d2 = cycloid.solve_single(25.0, 120.0, bore_r=3.0)
         p = parts.build_parts(d2, 400.0)
         failed = [c.key for c in p["checks"] if not c.passed]
         self.assertIn("bore_fit", failed)
         self.assertIn("guidance_bore_fit", [k for k, _ in p["guidance"]])
+
+    def test_output_pins_do_not_move_the_bearing_bore(self):
+        # literatura RV: el radio del agujero de salida es r_pin + e, y el
+        # asiento del rodamiento excéntrico escala con e, no con los pines:
+        # cambiar r_pin solo cambia los agujeros OUTPUT, nada más
+        base = cycloid.solve_single(25.0, 120.0)
+        small = cycloid.solve_single(25.0, 120.0, r_pin=2.0)
+        big = cycloid.solve_single(25.0, 120.0, r_pin=8.0)
+        for other in (small, big):
+            self.assertAlmostEqual(other.bore_r, base.bore_r, places=9)
+            self.assertAlmostEqual(other.R, base.R, places=9)
+            self.assertAlmostEqual(other.e, base.e, places=9)
+            self.assertAlmostEqual(other.Rd, base.Rd, places=9)
+            self.assertEqual(other.profile, base.profile)
+        self.assertAlmostEqual(small.hole_r, 2.0 + base.e, places=9)
+        self.assertAlmostEqual(big.hole_r, 8.0 + base.e, places=9)
 
     def test_infeasible_rv_has_no_shaft_but_geometry_parts(self):
         bad = rv.solve_rv(2000.0, 120.0)     # front None
@@ -96,7 +112,7 @@ class TestParts(unittest.TestCase):
                                self.d.R + 0.6 * self.d.Rr + self.d.t_rim,
                                places=6)
         # el taladro central despeja el barrido del disco orbitante
-        self.assertAlmostEqual(pp["bore_r"], self.d.hole_r + self.d.e,
+        self.assertAlmostEqual(pp["bore_r"], self.d.bore_r + self.d.e,
                                places=6)
         self.assertEqual(len(pp["pins"]), self.d.Zp)
         self.assertAlmostEqual(pp["pins"][0][2], 0.6 * self.d.Rr, places=6)

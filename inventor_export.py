@@ -38,7 +38,7 @@ def _part_circle_lines(design, part, T_in, coupling_reserve):
     if part == "shaft":
         out = parts.require_exportable_shaft(design, T_in, coupling_reserve)
         s = out["shaft"]
-        circles = [(0.0, 0.0, design.hole_r),
+        circles = [(0.0, 0.0, design.bore_r),
                    (s["offset"], 0.0, s["d_ecc"] / 2.0),
                    (0.0, 0.0, s["d_in"] / 2.0)]
         coupling = out["coupling"]
@@ -112,7 +112,7 @@ def generate_inventor_snippet(design, part="disc", T_in=None,
     lines.append("Call sk.SketchCircles.AddByCenterRadius("
                  "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
                  " {:.6f} * MM)"
-                 .format(design.hole_r))
+                 .format(design.bore_r))
     lines.append("' rollers on the fixed ring")
     for j in range(design.Zp):
         a = 2.0 * math.pi * j / design.Zp

@@ -303,6 +303,7 @@ class Design:
     Rd: float
     r_pin: float
     hole_r: float
+    bore_r: float
     i_real: float
     dev_pct: float
     profile: list
@@ -325,7 +326,7 @@ def auto_size(i, D_max):
 
 
 def _size_stage(Zc, D_max, R=None, e=None, Rr=None, t_rim=None,
-                Z_out=None, r_pin=None, Rd=None):
+                Z_out=None, r_pin=None, Rd=None, bore_r=None):
     """Diameters for a disc with Zc lobes inside D_max; None takes the rule.
 
     Rr follows the (possibly overridden) R so a manual envelope change keeps
@@ -345,23 +346,39 @@ def _size_stage(Zc, D_max, R=None, e=None, Rr=None, t_rim=None,
     Z_out = base["Z_out"] if Z_out is None else Z_out
     r_pin = max(2.0, 0.10 * R) if r_pin is None else r_pin
     Rd = 0.62 * (R - e) if Rd is None else Rd
+    if bore_r is None:
+        # Eccentric bearing seat: scales with the crank offset e (catalog
+        # rule of thumb d_seat ~ 3..6 * e), never with the output pins.
+        # hole_r below is only the OUTPUT hole radius (pin + e, the RV
+        # clearance rule) and must stay independent of this bore.
+        bore_r = max(3.0 * e, 2.0)
     return {"Zc": Zc, "Zp": Zp, "R": R, "e": e, "Rr": Rr, "t_rim": t_rim,
             "Z_out": Z_out, "Rd": Rd, "r_pin": r_pin, "hole_r": r_pin + e,
+            "bore_r": bore_r,
             "D_ext": 2.0 * (R + Rr + t_rim)}
 
 
 def solve_single(i, D_max, *, R=None, e=None, Rr=None, t_rim=None,
-                 Z_out=None, r_pin=None, Rd=None, tolerance_pct=5.0,
-                 n_alt=3, language="es"):
+                 Z_out=None, r_pin=None, Rd=None, bore_r=None,
+                 tolerance_pct=5.0, n_alt=3, language="es"):
     """Solve one cycloidal stage: sizes, profile, checks, guidance, alts."""
     if not (math.isfinite(i) and i > 0.0):
         raise ValueError("i must be a finite number greater than zero")
     if not (math.isfinite(D_max) and D_max > 0.0):
         raise ValueError("D_max must be a finite number greater than zero")
+    if Z_out is not None:
+        # the pin count is an integer; a decimal keystroke must round,
+        # not crash the parts stage with a float in range()
+        Z_out = float(Z_out)
+        if not math.isfinite(Z_out):
+            raise ValueError("Z_out must be a finite number")
+        Z_out = int(round(Z_out))
+        if Z_out < 1:
+            raise ValueError("Z_out must be at least 1")
 
     best = auto_size(i, D_max)["Zc"]
     size = _size_stage(best, D_max, R=R, e=e, Rr=Rr, t_rim=t_rim,
-                       Z_out=Z_out, r_pin=r_pin, Rd=Rd)
+                       Z_out=Z_out, r_pin=r_pin, Rd=Rd, bore_r=bore_r)
     checks = check_design(size["Zc"], size["Zp"], size["R"], size["e"],
                           size["Rr"], size["t_rim"], D_max, i,
                           tolerance_pct, size["Z_out"], size["Rd"],

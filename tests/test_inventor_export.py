@@ -57,7 +57,7 @@ class TestInventorSnippet(unittest.TestCase):
         d = cycloid.solve_single(25.0, 120.0)
         text = inventor_export.generate_inventor_snippet(d)
         bore = "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM), {:.6f} * MM)".format(
-            d.hole_r)
+            d.bore_r)
         self.assertIn(bore, text)
 
     def test_pin_plate_snippet(self):

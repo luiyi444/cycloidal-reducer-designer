@@ -11,27 +11,27 @@
 \begin{document}
 \begin{tikzpicture}[scale=0.34,>=Latex,font=\small]
   % ---- cycloid disc, sectioned (context, thickness is your call) ----
-  \fill[disg] (12,7.405) rectangle (23.81,16);
-  \fill[disg] (12,-16) rectangle (23.81,-7.405);
-  \draw[gray!80,thick] (12,7.405) -- (12,16) (23.81,7.405) -- (23.81,16)
-    (12,7.405) -- (23.81,7.405);
-  \draw[gray!80,thick] (12,-7.405) -- (12,-16) (23.81,-7.405) -- (23.81,-16)
-    (12,-7.405) -- (23.81,-7.405);
-  \node[align=center,font=\small,gray!50!black] at (17.9,13.6)
+  \fill[disg] (12,7.212) rectangle (23.42,16);
+  \fill[disg] (12,-16) rectangle (23.42,-7.212);
+  \draw[gray!80,thick] (12,7.212) -- (12,16) (23.42,7.212) -- (23.42,16)
+    (12,7.212) -- (23.42,7.212);
+  \draw[gray!80,thick] (12,-7.212) -- (12,-16) (23.42,-7.212) -- (23.42,-16)
+    (12,-7.212) -- (23.42,-7.212);
+  \node[align=center,font=\small,gray!50!black] at (17.71,13.6)
     {cycloid disc (section)\\ thickness = your call};
   % ---- BEARING: ring ID d_ecc / OD 2*hole_r inside the disc bore ----
   \fill[pattern=north east lines,pattern color=bearg]
-    (12,5.905) rectangle (23.81,7.405);
+    (12,5.712) rectangle (23.42,7.212);
   \fill[pattern=north east lines,pattern color=bearg]
-    (12,-7.405) rectangle (23.81,-5.905);
-  \draw[bearg!60!black,thick] (12,5.905) -- (23.81,5.905) (12,7.405) -- (23.81,7.405);
-  \draw[bearg!60!black,thick] (12,-5.905) -- (23.81,-5.905) (12,-7.405) -- (23.81,-7.405);
-  % ---- JOURNAL: eccentric lobe, dia 11.81, length 11.81, axis y = 0 ----
-  \fill[jouro!55] (12,-5.905) rectangle (23.81,5.905);
-  \draw[jouro!75!black,very thick] (12,-5.905) rectangle (23.81,5.905);
+    (12,-7.212) rectangle (23.42,-5.712);
+  \draw[bearg!60!black,thick] (12,5.712) -- (23.42,5.712) (12,7.212) -- (23.42,7.212);
+  \draw[bearg!60!black,thick] (12,-5.712) -- (23.42,-5.712) (12,-7.212) -- (23.42,-7.212);
+  % ---- JOURNAL: eccentric lobe, dia 11.42, length 11.42, axis y = 0 ----
+  \fill[jouro!55] (12,-5.712) rectangle (23.42,5.712);
+  \draw[jouro!75!black,very thick] (12,-5.712) rectangle (23.42,5.712);
   % ---- SHAFT: input stub, dia 10.84, length 16.26, axis y = -e ----
-  \fill[stubc!30] (23.81,-7.824) rectangle (40.07,3.016);
-  \draw[stubc,very thick] (23.81,-7.824) rectangle (40.07,3.016);
+  \fill[stubc!30] (23.42,-7.824) rectangle (39.68,3.016);
+  \draw[stubc,very thick] (23.42,-7.824) rectangle (39.68,3.016);
   % ---- axes (dash-dot) ----
   \draw[dash dot,thin] (9.5,0) -- (42.5,0);
   \draw[dash dot,thin,stubc] (24.2,-2.404) -- (42.5,-2.404);
@@ -39,19 +39,19 @@
   \draw[<->] (41.3,0) -- (41.3,-2.404);
   \node[right,font=\small] at (41.7,-1.2) {$e = 2.40$};
   % ---- length dimensions ----
-  \draw[gray,very thin] (12,-6.1) -- (12,-18.4) (23.81,-8.0) -- (23.81,-18.4)
-    (40.07,-8.0) -- (40.07,-18.4);
-  \draw[<->] (12,-17.8) -- (23.81,-17.8);
-  \node[below,font=\small] at (17.9,-17.9) {$l_{\mathrm{ecc}} = 11.81$};
-  \draw[<->] (23.81,-17.8) -- (40.07,-17.8);
-  \node[below,font=\small] at (31.94,-17.9) {$l_{\mathrm{couple}} = 16.26$};
+  \draw[gray,very thin] (12,-6.1) -- (12,-18.4) (23.42,-8.0) -- (23.42,-18.4)
+    (39.68,-8.0) -- (39.68,-18.4);
+  \draw[<->] (12,-17.8) -- (23.42,-17.8);
+  \node[below,font=\small] at (17.71,-17.9) {$l_{\mathrm{ecc}} = 11.42$};
+  \draw[<->] (23.42,-17.8) -- (39.68,-17.8);
+  \node[below,font=\small] at (31.55,-17.9) {$l_{\mathrm{couple}} = 16.26$};
   % ---- callouts ----
   \draw[->,jouro!75!black] (6.5,3.4) -- (13.5,2.2);
   \node[above right,align=left,font=\small] at (1.2,3.6)
-    {\textbf{JOURNAL} --- \O~11.81\\ enters the bearing};
+    {\textbf{JOURNAL} --- \O~11.42\\ enters the bearing};
   \draw[->,bearg!60!black] (5.5,-9.5) -- (13.2,-6.6);
   \node[below right,align=left,font=\small] at (0.4,-9.7)
-    {\textbf{BEARING} --- eccentric bearing\\ ID 11.81 / OD 14.81 in the bore};
+    {\textbf{BEARING} --- eccentric bearing\\ ID 11.42 / OD 14.42 in the bore};
   \draw[->,stubc] (33.5,-12.2) -- (30.5,-8.0);
   \node[below,align=left,font=\small] at (33.5,-12.4)
     {\textbf{SHAFT} --- input stub \O~10.84\\ keyway / clamping set = your design};

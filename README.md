@@ -123,7 +123,7 @@ the disc so the set assembles into a working transmission:
 | Eccentric input shaft | Carries the motor torque into the disc | Stub Ø `d_in`, eccentric journal Ø `d_ecc` offset by `e`, bearing seat, reserved coupling stub |
 | Output carrier | Takes the disc's rotation to the output shaft | Plate, `Z_out` output pins of radius `r_pin` on the pin circle `Rd`, central hub bore of radius `Rd/3` |
 | Fixed ring | The hatched ring the rollers ride in | Bore radius `R + Rr`, outside radius `D_max/2`, `Zp` roller pins of radius `0.6·Rr` on the pitch circle |
-| Roller pin plate | Carries the ring's rollers, bolted to the ring's face | Plate of radius `R + 0.6·Rr + t_rim`, `Zp` roller pins of radius `0.6·Rr` on the pitch circle `R`, central bore of radius `hole_r + e` |
+| Roller pin plate | Carries the ring's rollers, bolted to the ring's face | Plate of radius `R + 0.6·Rr + t_rim`, `Zp` roller pins of radius `0.6·Rr` on the pitch circle `R`, central bore of radius `bore_r + e` |
 
 The shaft is sized as a solid shaft in pure torsion at the eccentric
 stage: `T_ecc = T_in` for a single stage, `T_ecc = T_in · i1_real` when a
@@ -196,7 +196,10 @@ D_max = 120, T = 10 N·m, every check passing).
    center (radius `Rd`) is only the hole pattern's pitch — reference,
    do not cut it.
 3. Cut the central hole for the eccentric bearing: the `BORE` circle,
-   Ø `2·hole_r` = 14.81 mm, through.
+   Ø `2·bore_r` = 14.42 mm, through. The bearing seat scales with the
+   eccentricity (`bore_r` = 3·e by default) and never with the output
+   pins: changing `r_pin` or `Z_out` only moves and resizes the `OUTPUT`
+   holes, nothing else on the disc.
 4. Do not extrude `PITCH` (pitch circle), `PINS` (the `Zp` rollers —
    they belong to the ring side) or `ENVELOPE` (allowed outside
    diameter).
@@ -216,12 +219,12 @@ The figures use the reference-case numbers. Reading them: **JOURNAL**
 (orange) is the lobe that enters the disc — it turns about its own axis,
 offset `e` from the input axis. **SHAFT** (plum) is the input stub you
 couple the motor to. **BEARING** (hatched) is the eccentric bearing — a
-ring, ID `d_ecc`, OD `2·hole_r` — that joins lobe and disc bore; in the
+ring, ID `d_ecc`, OD `2·bore_r` — that joins lobe and disc bore; in the
 front view it appears only as the dashed reference circle you check the
 bearing's outside diameter against.
 
-1. Extrude the `JOURNAL` circle (Ø `d_ecc` = 11.81 mm, centered at
-   (`e`, 0) = (2.40, 0)) by `l_ecc` = 11.81 mm. This is the lobe that
+1. Extrude the `JOURNAL` circle (Ø `d_ecc` = 11.42 mm, centered at
+   (`e`, 0) = (2.40, 0)) by `l_ecc` = 11.42 mm. This is the lobe that
    enters the disc's bearing seat.
 2. Extrude the `SHAFT` circle (Ø `d_in` = 10.84 mm, centered at (0, 0))
    by `l_couple` = 16.26 mm, starting at the journal's far face. This is
@@ -229,7 +232,7 @@ bearing's outside diameter against.
    your design.
 3. Join both extrusions into one body. Axial order: journal first (into
    the disc), stub outward.
-4. The `BEARING` circle (Ø `2·hole_r` = 14.81 mm at (0, 0)) is a
+4. The `BEARING` circle (Ø `2·bore_r` = 14.42 mm at (0, 0)) is a
    reference — the disc bore the eccentric bearing sits in. Check your
    bearing's outside diameter against it; never extrude it.
 
@@ -278,9 +281,9 @@ pin-plate construction as the output carrier, on the ring's side.
    radius `R` = 50 mm, 26 of them) as **pins protruding from the face
    that meets the ring** — long enough to reach the roller plane and
    carry the roller sleeves across the disc thickness.
-3. Cut the small `PINPLATE` circle (radius `hole_r + e` = 9.81 mm,
-   Ø 19.62 mm) through as the central bore. Its radius is the disc bore
-   envelope swept by the orbit (`hole_r + e`), so it clears the spinning
+3. Cut the small `PINPLATE` circle (radius `bore_r + e` = 9.62 mm,
+   Ø 19.23 mm) through as the central bore. Its radius is the disc bore
+   envelope swept by the orbit (`bore_r + e`), so it clears the spinning
    input shaft and its eccentric journal.
 
 Fit roller sleeves of Ø `2·Rr` = 8.00 mm over the pins: the sleeve

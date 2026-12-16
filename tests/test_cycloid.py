@@ -109,6 +109,25 @@ class TestSolveSingle(unittest.TestCase):
         self.assertTrue(d.feasible)
         self.assertEqual(len(d.profile), 720)
 
+    def test_zout_override_is_coerced_to_int(self):
+        # a decimal keystroke in the output-pin field must round, never
+        # crash the parts stage with a float in range() (UI freeze bug)
+        d = cycloid.solve_single(25.0, 120.0, Z_out=7.6)
+        self.assertIsInstance(d.Z_out, int)
+        self.assertEqual(d.Z_out, 8)
+        with self.assertRaises(ValueError):
+            cycloid.solve_single(25.0, 120.0, Z_out=0.4)
+
+    def test_bearing_bore_rule_and_override(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        # the eccentric bearing seat scales with the crank offset e
+        self.assertAlmostEqual(d.bore_r, max(3.0 * d.e, 2.0), places=9)
+        self.assertAlmostEqual(cycloid.solve_single(25.0, 120.0,
+                                                    bore_r=6.0).bore_r,
+                               6.0, places=9)
+        # the output hole radius stays the RV rule: r_pin + e
+        self.assertAlmostEqual(d.hole_r, d.r_pin + d.e, places=9)
+
     def test_alternatives_order(self):
         alts = cycloid.solve_single(25.0, 120.0).alternatives
         self.assertEqual([a["Zc"] for a in alts], [24, 26, 23])

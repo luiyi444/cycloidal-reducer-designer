@@ -11,11 +11,11 @@
   % SHAFT circle: input stub, dia d_in = 10.84, at (0,0)
   \fill[stubc!22] (0,0) circle (5.42);
   \draw[stubc,very thick] (0,0) circle (5.42);
-  % JOURNAL circle: eccentric lobe, dia d_ecc = 11.81, at (e,0)
-  \fill[jouro!55,fill opacity=0.85] (2.404,0) circle (5.905);
-  \draw[jouro!75!black,very thick] (2.404,0) circle (5.905);
-  % BEARING reference circle: disc bore, dia 2*hole_r = 14.81, at (0,0)
-  \draw[refgray,thick,dashed] (0,0) circle (7.405);
+  % JOURNAL circle: eccentric lobe, dia d_ecc = 11.42, at (e,0)
+  \fill[jouro!55,fill opacity=0.85] (2.404,0) circle (5.712);
+  \draw[jouro!75!black,very thick] (2.404,0) circle (5.712);
+  % BEARING reference circle: disc bore, dia 2*bore_r = 14.42, at (0,0)
+  \draw[refgray,thick,dashed] (0,0) circle (7.212);
   % center marks
   \draw[stubc,semithick] (-1.0,0) -- (1.0,0) (0,-1.0) -- (0,1.0);
   \draw[jouro!60!black,semithick] (1.404,0) -- (3.404,0) (2.404,-1.0) -- (2.404,1.0);
@@ -26,13 +26,13 @@
   % callout: BEARING
   \draw[->,refgray] (-8.6,10.4) -- (-5.24,5.24);
   \node[above,align=left,font=\small] at (-8.6,10.6)
-    {\textbf{BEARING} --- disc bore reference, \O~14.81\\
+    {\textbf{BEARING} --- disc bore reference, \O~14.42\\
      the eccentric bearing sits here; never extrude};
   % callout: JOURNAL
   \draw[->,jouro!75!black] (11.2,8.2) -- (6.2,4.55);
   \node[above left,align=left,font=\small] at (11.6,8.4)
-    {\textbf{JOURNAL} --- eccentric lobe, \O~11.81 at $(e,0)$\\
-     extrude $l_{\mathrm{ecc}} = 11.81$; enters the bearing};
+    {\textbf{JOURNAL} --- eccentric lobe, \O~11.42 at $(e,0)$\\
+     extrude $l_{\mathrm{ecc}} = 11.42$; enters the bearing};
   % callout: SHAFT
   \draw[->,stubc] (-7.6,-8.3) -- (-3.85,-3.85);
   \node[anchor=north west,align=left,font=\small] at (-14.6,-8.6)

@@ -89,7 +89,7 @@ def _write_disc(path, design):
         _circle(out, "PINS", design.R * math.cos(a), design.R * math.sin(a),
                 design.Rr)
     _circle(out, "ENVELOPE", 0.0, 0.0, design.D_max / 2.0)
-    _circle(out, "BORE", 0.0, 0.0, design.hole_r)
+    _circle(out, "BORE", 0.0, 0.0, design.bore_r)
     _circle(out, "OUTPUT", 0.0, 0.0, design.Rd)
     for j in range(design.Z_out):
         a = 2.0 * math.pi * j / design.Z_out
@@ -148,7 +148,7 @@ def _write_part(path, design, part, T_in, coupling_reserve):
                     design.R * math.sin(a), pp["pin_r"])
     else:
         shaft = p["shaft"]
-        _circle(out, "BEARING", 0.0, 0.0, design.hole_r)
+        _circle(out, "BEARING", 0.0, 0.0, design.bore_r)
         _circle(out, "JOURNAL", shaft["offset"], 0.0, shaft["d_ecc"] / 2.0)
         _circle(out, "SHAFT", 0.0, 0.0, shaft["d_in"] / 2.0)
         x0 = design.D_max

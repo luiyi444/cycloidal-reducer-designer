@@ -40,7 +40,7 @@ class TestDxf(unittest.TestCase):
         data = dxf.read_dxf(path)
         bores = [r for l, _x, _y, r in data["circles"] if l == "BORE"]
         self.assertEqual(len(bores), 1)
-        self.assertAlmostEqual(bores[0], design.hole_r, places=4)
+        self.assertAlmostEqual(bores[0], design.bore_r, places=4)
 
 
 class TestPartDxf(unittest.TestCase):
