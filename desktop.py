@@ -268,7 +268,10 @@ class App(tk.Tk):
         self.btn_fusion = self._export_button(export_frame, self._ask_fusion)
         self.btn_inventor = self._export_button(export_frame,
                                                 self._ask_inventor)
-        for btn in (self.btn_dxf, self.btn_fusion, self.btn_inventor):
+        self.btn_refresh = self._export_button(export_frame,
+                                               self.recalculate)
+        for btn in (self.btn_refresh, self.btn_dxf, self.btn_fusion,
+                    self.btn_inventor):
             btn.pack(fill="x", pady=3)
 
     def _export_button(self, parent, command):
@@ -489,6 +492,7 @@ class App(tk.Tk):
         self.diagram_display_var.set(
             i18n.t(self._diagram_key(self.diagram_var.get()), self._lang))
         self._rebuild_diagram_menu()
+        self.btn_refresh.config(text=i18n.t("btn_refresh", self._lang))
         self.btn_dxf.config(text=i18n.t("export_dxf", self._lang))
         self.btn_fusion.config(text=i18n.t("export_fusion", self._lang))
         self.btn_inventor.config(text=i18n.t("export_inventor", self._lang))
@@ -762,7 +766,7 @@ class App(tk.Tk):
                    design.hole_r, outline=theme.COLORS[SCHEMATIC_COLORS["output"]],
                    width=1,
                    tag="output")
-        circle(0, 0, design.hole_r,
+        circle(0, 0, design.bore_r,
                outline=theme.COLORS[SCHEMATIC_COLORS["output"]],
                width=1, tag="output")
 

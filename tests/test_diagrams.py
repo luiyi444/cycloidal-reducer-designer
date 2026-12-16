@@ -36,56 +36,46 @@ class TestDiagrams(unittest.TestCase):
                            view, lang)
         return canvas_text(self.canvas)
 
-    def test_disc_view_names_layers_with_live_values(self):
+    def test_disc_view_names_layers(self):
         text = self.draw("disc")
         self.assertIn("PROFILE", text)
-        self.assertIn("{:.2f}".format(2.0 * self.design.hole_r), text)
-        self.assertIn("{:.2f}".format(self.design.Rd), text)
-        self.assertIn(str(self.design.Z_out), text)
+        self.assertIn("OUTPUT", text)
+        self.assertIn("BORE", text)
+        self.assertIn("PITCH / ENVELOPE / ROLLERS", text)
 
-    def test_ring_view_names_live_diameters(self):
+    def test_ring_view_names_layers(self):
         text = self.draw("ring")
         self.assertIn("RING", text)
-        self.assertIn("{:.2f}".format(2.0 * (self.design.R
-                                             + self.design.Rr)), text)
-        self.assertIn("{:.2f}".format(self.design.D_max), text)
-        self.assertIn(str(self.design.Zp), text)
+        self.assertIn("RINGPINS", text)
 
     def test_carrier_view_names_pins_not_holes(self):
         text = self.draw("carrier")
         self.assertIn("CARRIER", text)
-        self.assertIn("pins, not holes", text)
-        self.assertIn("{:.2f}".format(self.design.r_pin), text)
-        self.assertIn("{:.2f}".format(self.design.Rd / 3.0), text)
+        self.assertIn("CARRIERPINS", text)
+        self.assertIn("HUB", text)
 
-    def test_pinplate_view_names_live_plate_and_bore(self):
+    def test_pinplate_view_names_plate_and_bore(self):
         text = self.draw("pinplate")
         self.assertIn("PINPLATE", text)
-        self.assertIn("{:.2f}".format(
-            2.0 * self.parts["pin_plate"]["plate_r"]), text)
-        self.assertIn("{:.2f}".format(
-            2.0 * self.parts["pin_plate"]["bore_r"]), text)
+        self.assertIn("PINPLATEPINS", text)
+        self.assertIn("PINPLATE BORE", text)
 
-    def test_shaft_view_names_journal_stub_and_lengths(self):
-        s = self.parts["shaft"]
+    def test_shaft_view_names_journal_stub_and_bearing(self):
         text = self.draw("shaft")
         self.assertIn("JOURNAL", text)
         self.assertIn("SHAFT", text)
         self.assertIn("BEARING", text)
-        self.assertIn("{:.2f}".format(s["d_ecc"]), text)
-        self.assertIn("{:.2f}".format(s["d_in"]), text)
-        self.assertIn("{:.2f}".format(s["l_couple"]), text)
 
     def test_shaft_view_without_torque_answers_with_guidance(self):
         no_torque = parts.build_parts(self.design, None)
         text = self.draw("shaft", parts_dict=no_torque)
         self.assertIn(i18n.t("parts_no_torque", "en"), text)
 
-    def test_assembly_view_draws_section_with_live_values(self):
+    def test_assembly_view_names_parts_and_keeps_e_dim(self):
         s = self.parts["shaft"]
         text = self.draw("assembly")
         self.assertIn("JOURNAL", text)
-        self.assertIn("{:.2f}".format(s["d_ecc"]), text)
+        self.assertIn("BEARING", text)
         self.assertIn("e = {:.2f}".format(s["offset"]), text)
 
     def test_assembly_view_without_torque_answers_with_guidance(self):
@@ -94,9 +84,9 @@ class TestDiagrams(unittest.TestCase):
         self.assertIn(i18n.t("parts_no_torque", "en"), text)
 
     def test_views_translate_to_spanish(self):
-        expected = {"disc": "solo referencia", "ring": "anillo",
-                    "carrier": "pines, no agujeros", "pinplate": "holgura e",
-                    "shaft": "tu acople", "assembly": "los decides tú"}
+        expected = {"ring": "cámara de rodillos",
+                    "shaft": "Vista lateral",
+                    "assembly": "Corte esquemático"}
         for view, phrase in expected.items():
             self.assertIn(phrase, self.draw(view, lang="es"))
 

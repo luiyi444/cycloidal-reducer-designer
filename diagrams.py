@@ -196,17 +196,17 @@ def _draw_disc(v):
             a = 2.0 * math.pi * j / d.Z_out
             v.circle(d.Rd * math.cos(a), d.Rd * math.sin(a), d.hole_r,
                      outline="output", width=2)
-        v.circle(0, 0, d.hole_r, outline="stub", width=2)
+        v.circle(0, 0, d.bore_r, outline="stub", width=2)
 
     max_r = max(math.hypot(x, y) for x, y in d.profile)
 
     def callouts(mid):
         v.callout(max_r * 0.5, max_r * 0.5, "right", mid - 70,
-                  "diagram_disc_profile", "profile", d=2.0 * max_r)
+                  "diagram_disc_profile", "profile")
         v.callout(d.Rd, d.hole_r, "right", mid + 10, "diagram_disc_output",
-                  "output", z=d.Z_out, r=d.hole_r, pcd=d.Rd)
-        v.callout(0, -d.hole_r, "left", mid + 60, "diagram_disc_bore",
-                  "stub", d=2.0 * d.hole_r)
+                  "output")
+        v.callout(0, -d.bore_r, "left", mid + 60, "diagram_disc_bore",
+                  "stub")
         v.callout(0, d.R, "left", mid - 70, "diagram_disc_refs", "pitch")
 
     _front_view(v, d.D_max / 2.0, painter, callouts)
@@ -227,10 +227,9 @@ def _draw_ring(v):
 
     def callouts(mid):
         v.callout(d.D_max / 2.0 * 0.72, d.D_max / 2.0 * 0.72, "right",
-                  mid - 60, "diagram_ring_annulus", "stub",
-                  inner=2.0 * (d.R + d.Rr), outer=d.D_max)
+                  mid - 60, "diagram_ring_annulus", "stub")
         v.callout(d.R, -0.6 * d.Rr, "left", mid + 40, "diagram_ring_pins",
-                  "rollers", z=d.Zp, r=0.6 * d.Rr, pcd=d.R)
+                  "rollers")
 
     _front_view(v, d.D_max / 2.0, painter, callouts, "diagram_ring_note")
 
@@ -250,11 +249,11 @@ def _draw_carrier(v):
 
     def callouts(mid):
         v.callout(plate_r * 0.72, plate_r * 0.72, "right", mid - 70,
-                  "diagram_carrier_plate", "plate_edge", d=2.0 * plate_r)
+                  "diagram_carrier_plate", "plate_edge")
         v.callout(d.Rd, d.r_pin, "right", mid + 30, "diagram_carrier_pins",
-                  "stub", z=d.Z_out, r=d.r_pin, pcd=d.Rd)
+                  "stub")
         v.callout(0, -d.Rd / 3.0, "left", mid + 50, "diagram_carrier_hub",
-                  "output", r=d.Rd / 3.0)
+                  "output")
 
     _front_view(v, plate_r, painter, callouts)
 
@@ -274,11 +273,11 @@ def _draw_pinplate(v):
 
     def callouts(mid):
         v.callout(plate_r * 0.72, plate_r * 0.72, "right", mid - 70,
-                  "diagram_pinplate_plate", "plate_edge", d=2.0 * plate_r)
+                  "diagram_pinplate_plate", "plate_edge")
         v.callout(d.R, v.pin_r, "right", mid + 30, "diagram_pinplate_pins",
-                  "stub", z=d.Zp, r=v.pin_r, pcd=d.R)
+                  "stub")
         v.callout(0, -v.bore_r, "left", mid + 50, "diagram_pinplate_bore",
-                  "output", d=2.0 * v.bore_r)
+                  "output")
 
     _front_view(v, plate_r, painter, callouts)
 
@@ -289,14 +288,14 @@ def _draw_shaft(v, p):
         v.message("parts_no_torque")
         return
     d = v.d
-    r_max = max(d.hole_r, s["d_ecc"] / 2.0)
+    r_max = max(d.bore_r, s["d_ecc"] / 2.0)
 
     def painter():
         # front view in the upper half
         v.cy = v.h * 0.34
         v.scale = min((v.w - LEFT_BAND - RIGHT_BAND) / (2.0 * (r_max + 2.0)),
                       (v.h * 0.42) / (r_max + 2.0))
-        v.circle(0, 0, d.hole_r, outline="bearing", dash=(4, 3))
+        v.circle(0, 0, d.bore_r, outline="bearing", dash=(4, 3))
         v.circle(s["offset"], 0.0, s["d_ecc"] / 2.0, fill="journal",
                  outline="journal")
         v.circle(0.0, 0.0, s["d_in"] / 2.0, fill="plate_fill",
@@ -347,15 +346,13 @@ def _draw_shaft(v, p):
     def callouts(mid):
         v.cy = v.h * 0.34
         v.callout(s["offset"] + s["d_ecc"] / 4.0, s["d_ecc"] / 4.0,
-                  "right", mid - 60, "diagram_journal", "journal",
-                  d=s["d_ecc"], e=s["offset"])
+                  "right", mid - 60, "diagram_journal", "journal")
         v.callout(0.0, -s["d_in"] / 4.0, "right", mid + 40,
-                  "diagram_stub", "stub", d=s["d_in"], l=s["l_couple"])
-        v.callout(-d.hole_r * 0.7, d.hole_r * 0.7, "left", mid - 60,
-                  "diagram_bearing_ref", "bearing", d=2.0 * d.hole_r)
+                  "diagram_stub", "stub")
+        v.callout(-d.bore_r * 0.7, d.bore_r * 0.7, "left", mid - 60,
+                  "diagram_bearing_ref", "bearing")
 
-    _front_view(v, r_max, painter, callouts, "diagram_shaft_side",
-                {"le": s["l_ecc"], "lc": s["l_couple"]})
+    _front_view(v, r_max, painter, callouts, "diagram_shaft_side")
 
 
 def _draw_assembly(v, p):
@@ -379,8 +376,8 @@ def _draw_assembly(v, p):
 
     def painter():
         # cycloid disc, sectioned on its own center (e above the input axis)
-        v.rect(0.0, e + d.hole_r, disc_t, e + prof_r, "disc_fill", "profile")
-        v.rect(0.0, -e - prof_r, disc_t, -e - d.hole_r,
+        v.rect(0.0, e + d.bore_r, disc_t, e + prof_r, "disc_fill", "profile")
+        v.rect(0.0, -e - prof_r, disc_t, -e - d.bore_r,
                "disc_fill", "profile")
         # fixed ring, sectioned: two slabs, ground-hatched outside
         v.rect(ring_x0, s_span, disc_t + ring_ext, r_out,
@@ -402,8 +399,8 @@ def _draw_assembly(v, p):
             v.circle(disc_t / 2.0, sign * d.R, d.Rr, fill="surface",
                      outline="rollers", width=2)
         # eccentric bearing: hatched wall between journal and bore
-        v.hatch_band(0.0, e + s["d_ecc"] / 2.0, disc_t, e + d.hole_r)
-        v.hatch_band(0.0, -e - d.hole_r, disc_t, -e - s["d_ecc"] / 2.0)
+        v.hatch_band(0.0, e + s["d_ecc"] / 2.0, disc_t, e + d.bore_r)
+        v.hatch_band(0.0, -e - d.bore_r, disc_t, -e - s["d_ecc"] / 2.0)
         # journal inside the bearing, stub back through the plate bore
         v.rect(0.0, e - s["d_ecc"] / 2.0, disc_t, e + s["d_ecc"] / 2.0,
                "journal", "journal")
@@ -430,25 +427,19 @@ def _draw_assembly(v, p):
 
     def callouts(mid):
         v.callout(-s["l_couple"] * 0.5, -s["d_in"] / 2.0, "left", mid - 90,
-                  "diagram_stub", "stub", d=s["d_in"], l=s["l_couple"])
+                  "diagram_stub", "stub")
         v.callout((plate_x1 - plate_w + plate_x1) / 2.0, pp["bore_r"],
-                  "left", mid - 20, "diagram_pinplate_bore", "plate_edge",
-                  d=2.0 * pp["bore_r"])
+                  "left", mid - 20, "diagram_pinplate_bore", "plate_edge")
         v.callout((disc_t + ring_ext) / 2.0, (s_span + r_out) / 2.0,
-                  "left", mid + 50, "diagram_ring_annulus", "stub",
-                  inner=2.0 * s_span, outer=d.D_max)
-        v.callout(disc_t / 2.0, e + (d.hole_r + prof_r) / 2.0, "right",
-                  mid - 90, "diagram_disc_profile", "profile",
-                  d=2.0 * prof_r)
+                  "left", mid + 50, "diagram_ring_annulus", "stub")
+        v.callout(disc_t / 2.0, e + (d.bore_r + prof_r) / 2.0, "right",
+                  mid - 90, "diagram_disc_profile", "profile")
         v.callout(disc_t / 2.0, e + s["d_ecc"] / 4.0, "right", mid - 20,
-                  "diagram_journal", "journal", d=s["d_ecc"], e=e)
-        v.callout(disc_t / 2.0, e + (s["d_ecc"] / 2.0 + d.hole_r) / 2.0,
-                  "right", mid + 50, "coupling_bearing", "bearing",
-                  idd=s["d_ecc"], od=s["d_ecc"] + 2.0 * s["c_bear"],
-                  w=s["l_ecc"])
+                  "diagram_journal", "journal")
+        v.callout(disc_t / 2.0, e + (s["d_ecc"] / 2.0 + d.bore_r) / 2.0,
+                  "right", mid + 50, "diagram_bearing_ref", "bearing")
         v.callout(disc_t + pin_gap + plate_w * 0.8, d.Rd + d.r_pin,
-                  "right", mid + 110, "diagram_carrier_pins", "stub",
-                  z=d.Z_out, r=d.r_pin, pcd=d.Rd)
+                  "right", mid + 110, "diagram_carrier_pins", "stub")
 
     x_left = min(-s["l_couple"], plate_x1 - plate_w) - 3.0
     x_right = max(disc_t + pin_gap + plate_w * 1.6, car["plate_r"] * 0.55)

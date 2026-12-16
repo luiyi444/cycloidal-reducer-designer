@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 import desktop
+import i18n
 import theme
 import tkinter as tk
 
@@ -208,7 +209,7 @@ class TestPartsUI(unittest.TestCase):
         self.app.torque_entry.insert(0, "50")
         self.app.recalculate()
         text = self._parts_text()
-        self.assertIn("7.4", text)      # taladro del disco en la tabla de acople
+        self.assertIn("7.21", text)     # taladro del disco en la tabla de acople
         self.assertIn("Eje", text)      # pieza eje listada
         labels = [w for w in self.app.guidance_frame.winfo_children()]
         self.assertTrue(labels)         # guidance de parts si algo falla
@@ -263,10 +264,10 @@ class TestPartsUI(unittest.TestCase):
                 chunks.append(self.app.schematic.itemcget(item, "text"))
         return " ".join(chunks)
 
-    def test_diagram_selector_draws_disc_with_live_values(self):
+    def test_diagram_selector_draws_named_disc(self):
         self.app._set_diagram("disc")
-        bore = 2 * self.app.current_design().hole_r
-        self.assertIn("{:.2f}".format(bore), self._canvas_text())
+        self.assertIn("PROFILE", self._canvas_text())
+        self.assertIn("BORE", self._canvas_text())
         # the top-view legend only belongs to the top view
         self.assertEqual(self.app.legend_frame.winfo_manager(), "")
         self.app._set_diagram("top")
@@ -281,9 +282,8 @@ class TestPartsUI(unittest.TestCase):
         self.app.set_language("en")
         self.assertIn("Fixed ring",
                       self.app.diagram_display_var.get())
-        self.assertIn("{:.2f}".format(
-            2 * self.app.current_design().R
-            + 2 * self.app.current_design().Rr), self._canvas_text())
+        self.assertIn("RING", self._canvas_text())
+        self.assertIn("Side view", i18n.STRINGS["en"]["diagram_shaft_side"])
 
 
 if __name__ == "__main__":
