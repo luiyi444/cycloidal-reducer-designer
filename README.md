@@ -95,15 +95,20 @@ cleanup, insert the DXF instead.
 
 **Inventor snippet (`.txt`) — iLogic rule.** With a part document open,
 open the iLogic browser (Manage tab → *Add Rule*), paste the snippet
-body and run the rule. The disc profile is drawn as one fitted spline
-(through an `ObjectCollection` of sample points; the body tries
-`SketchSplines.Add` first and falls back to `SketchSplinesFitted` for
-older releases), and the bore and output circles follow with
-`SketchCircles.AddByCenterRadius`, all on the third origin work plane
-(XY) of the active document. The body is plain VB.NET for iLogic; VBA
-users should wrap it in their own `Sub … End Sub`, re-add VBA's object
-assignment (`Set`), which the snippet deliberately omits, and replace
-the `Try/Catch` with `On Error GoTo` handling.
+body and run the rule. Like a gear-tooth export, the disc arrives as
+**one Zc-th sector of its outer contour**, drawn as a single fitted
+spline through ~120 sample points — a spline through the whole
+3000-point outline is too heavy for Inventor to extrude. Finish the
+profile yourself: select the spline, sketch **Circular Pattern**, axis
+through the origin, `Zc` occurrences over 360° — the copies close into
+the full contour because each sector ends exactly where the next one
+starts. The bore and the output-pin circles are drawn complete. The
+spline goes through an `ObjectCollection` of sample points; the API name
+differs across Inventor releases, so the body tries `SketchSplines.Add`
+first and falls back to `SketchSplinesFitted`. The body is plain VB.NET
+for iLogic; VBA users should wrap it in their own `Sub … End Sub`,
+re-add VBA's object assignment (`Set`), which the snippet deliberately
+omits, and replace the `Try/Catch` with `On Error GoTo` handling.
 
 The disc profile is rebuilt for the exports at 120 points per lobe
 (3120 points for the reference case — chord sagitta below 3 µm): the
@@ -194,7 +199,10 @@ D_max = 120, T = 10 N·m, every check passing).
 ### Cycloid disc
 
 1. Extrude the `PROFILE` polyline — the closed disc outline — to your
-   disc thickness.
+   disc thickness. From the Inventor snippet: the sketch holds one
+   `Zc`-th sector as a spline — circular-pattern it `Zc` times about
+   the origin (360° total) and the copies close into the full contour,
+   exactly like patterning one gear tooth.
 2. Cut the `Z_out` output holes through: the `OUTPUT` circles of radius
    `r_pin + e` (7.40 mm, at pitch radius `Rd` = 29.51 mm, 12 of them).
    The extra `e` in the radius is the eccentricity clearance that lets

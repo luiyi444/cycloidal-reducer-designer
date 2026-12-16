@@ -3,16 +3,16 @@
 generate_inventor_snippet(design) returns a body meant to be pasted into
 an iLogic rule (VB.NET: plain object assignment, no Set) or, for VBA
 users, into a self-declared procedure after re-adding VBA's object
-assignment rules. The disc is its own piece: the profile is drawn as one
-fitted spline through high-resolution sample points (each added to an
-ObjectCollection with TransientGeometry.CreatePoint2d literals; the API
-name differs across Inventor releases, so the body tries
-SketchSplines.Add first and falls back to SketchSplinesFitted), plus the
-bore and output-pin circles with SketchCircles.AddByCenterRadius. The
-fixed ring and its rollers have their own part snippet.
-
-Fit points come from the high-resolution export profile subsampled to at
-most 780 points, so the spline shape matches the dense DXF polyline.
+assignment rules. Like a gear tooth export, the disc arrives as ONE
+Zc-th sector of its outer contour, drawn as a single fitted spline
+through ~120 sample points: the user then makes a circular pattern of
+that spline Zc times about the origin and the copies close into the
+full profile. A spline through the whole 3000-point outline does not
+survive Inventor's extrude. The spline goes through an ObjectCollection
+of TransientGeometry.CreatePoint2d literals; the API name differs
+across Inventor releases, so the body tries SketchSplines.Add first and
+falls back to SketchSplinesFitted. The bore and output-pin circles are
+drawn complete, with SketchCircles.AddByCenterRadius.
 """
 from __future__ import annotations
 
@@ -92,11 +92,16 @@ def generate_inventor_snippet(design, part="disc", T_in=None,
         head = _HEADER.format(i_real=design.i_real, zc=design.Zc)
         return head + "\n".join(
             _part_circle_lines(design, part, T_in, coupling_reserve)) + "\n"
-    full = cycloid.export_profile(design)
-    step = max(1, len(full) // 780)
-    pts = full[::step]
+    pts = cycloid.export_profile_sector(design)
     lines = [_HEADER.format(i_real=design.i_real, zc=design.Zc)]
-    lines.append("' cycloid disc profile as one fitted spline")
+    lines.append(
+        "' one Zc-th sector of the disc profile as a single fitted"
+        " spline")
+    lines.append(
+        "' circular-pattern this spline Zc = {} times about (0, 0),"
+        .format(design.Zc))
+    lines.append(
+        "' 360 degrees total: the copies close into the full contour.")
     lines.append("Dim fitPts = ThisApplication.TransientObjects."
                  "CreateObjectCollection()")
     for x, y in pts:

@@ -152,6 +152,34 @@ class TestSolveSingle(unittest.TestCase):
                                         + rr[k1] * frac)))
         self.assertLess(worst, 0.05)
 
+    def test_export_profile_sector_closes_by_pattern(self):
+        import math
+        d = cycloid.solve_single(25.0, 120.0)
+        sec = cycloid.export_profile_sector(d)
+        # per_sector interior samples plus the closing point
+        self.assertEqual(len(sec), 121)
+        # the last point is the exact rotation of the first: patterned
+        # copies share endpoints to the last digit, no seam gap
+        c = math.cos(2.0 * math.pi / d.Zc)
+        s = math.sin(2.0 * math.pi / d.Zc)
+        x0, y0 = sec[0]
+        self.assertAlmostEqual(sec[-1][0], x0 * c - y0 * s, places=12)
+        self.assertAlmostEqual(sec[-1][1], x0 * s + y0 * c, places=12)
+        # and the sector stays faithful to the dense export profile
+        full = cycloid.export_profile(d)
+        rr = [math.hypot(x, y) for x, y in full]
+        n = len(rr)
+        worst = 0.0
+        for x, y in sec:
+            r = math.hypot(x, y)
+            th = math.atan2(y, x) % (2.0 * math.pi)
+            k = th / (2.0 * math.pi) * n
+            k0, k1 = int(k) % n, (int(k) + 1) % n
+            frac = k - int(k)
+            worst = max(worst, abs(r - (rr[k0] * (1 - frac)
+                                        + rr[k1] * frac)))
+        self.assertLess(worst, 0.05)
+
     def test_alternatives_order(self):
         alts = cycloid.solve_single(25.0, 120.0).alternatives
         self.assertEqual([a["Zc"] for a in alts], [24, 26, 23])

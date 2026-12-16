@@ -11,11 +11,15 @@ class TestInventorSnippet(unittest.TestCase):
         design = cycloid.solve_single(25.0, 120.0)
         text = inventor_export.generate_inventor_snippet(design)
         self.assertIn("CreatePoint2d", text)
-        # perfil como spline ajustada (con fallback a la API antigua),
-        # nunca como cadena de segmentos rectos: el disco sale liso
+        # one Zc-th sector as a fitted spline (with fallback to the old
+        # API), never a segment chain and never the whole 3000-point
+        # outline: Inventor refuses to extrude that
         self.assertIn("SketchSplines.Add(fitPts)", text)
         self.assertIn("SketchSplinesFitted.Add(fitPts)", text)
         self.assertNotIn("AddByTwoPoints", text)
+        self.assertEqual(text.count("fitPts.Add"), 121)
+        self.assertIn("circular-pattern", text.lower())
+        self.assertIn("Zc = {}".format(design.Zc), text)
         self.assertIn("AddByCenterRadius", text)
         x0, y0 = design.profile[0]
         self.assertIn(f"{x0:.6f}", text)

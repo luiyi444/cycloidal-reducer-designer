@@ -119,6 +119,39 @@ def export_profile(design, per_lobe=120):
     return profile_working(design.R, design.e, design.Zp, design.Rr, n)
 
 
+def export_profile_sector(design, per_sector=120):
+    """One Zc-th of the export profile, for circular-pattern workflows.
+
+    The disc is exactly Zc-fold rotationally symmetric, so a CAD user can
+    draw one sector and pattern it Zc times instead of fitting a spline
+    through thousands of points (Inventor refuses to extrude sketches
+    that heavy). The sector carries `per_sector` interior samples plus
+    the exact rotation of its first point as the last one, so copies of
+    the sector join with a zero-width seam.
+    """
+    n = min(max(120 * design.Zp, 720), 14400)
+    full = profile_working(design.R, design.e, design.Zp, design.Rr, n)
+    two_pi = 2.0 * math.pi
+    step = two_pi / (design.Zc * per_sector)
+    pts = []
+    for j in range(per_sector):
+        th = j * step
+        k = th / two_pi * n
+        k0 = int(k) % n
+        k1 = (k0 + 1) % n
+        frac = k - int(k)
+        x0, y0 = full[k0]
+        x1, y1 = full[k1]
+        pts.append((x0 + (x1 - x0) * frac, y0 + (y1 - y0) * frac))
+    # close the sector with the exact rotation of its first point, not
+    # with an interpolated sample: patterned copies then share their
+    # endpoints to the last digit
+    c, s = math.cos(step * per_sector), math.sin(step * per_sector)
+    x0, y0 = pts[0]
+    pts.append((x0 * c - y0 * s, x0 * s + y0 * c))
+    return pts
+
+
 def _rollers_cover_center(R, e, Zp, Rr, n=720):
     """True when rollers of radius Rr reach the disc center along any part
     of the trochoid: the swept region then covers the center and no
