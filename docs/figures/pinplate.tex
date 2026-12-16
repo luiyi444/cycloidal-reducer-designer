@@ -1,0 +1,57 @@
+% Roller pin plate export (DXF layers: PINPLATE + PINPLATEPINS + central bore).
+% Reference case: i = 25, D_max = 120, T = 10 N.m
+% Build: pdflatex pinplate.tex && pdftoppm -png -r 300 -singlefile pinplate.pdf pinplate
+\documentclass[tikz,border=10pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\definecolor{plc}{HTML}{1E88E5}   % PINPLATE layer
+\definecolor{ppin}{HTML}{F2A03D}  % PINPLATEPINS layer
+\definecolor{borec}{HTML}{E53935} % bore
+\begin{document}
+\begin{tikzpicture}[scale=0.26,>=Latex,font=\small]
+  % --- PINPLATE outer circle: radius = R + 0.6*Rr + t_rim = 58.40 ---
+  \fill[plc!15] (0,0) circle (58.40);
+  \draw[plc,very thick] (0,0) circle (58.40);
+  \node[plc,align=center,font=\small] at (0,66)
+    {PINPLATE: outer plate \O~116.80};
+
+  % --- PINPLATEPINS: 26 pins at R=50.0, radius 0.6*Rr = 2.40 ---
+  \foreach \k in {0,1,...,25} {
+    \pgfmathsetmacro{\a}{360/26*\k}
+    \fill[ppin!55,fill opacity=0.85] (\a:50.0) circle (2.40);
+    \draw[ppin!75!black,very thick] (\a:50.0) circle (2.40);
+  }
+  % pitch reference circle
+  \draw[ppin,thin,dashed] (0,0) circle (50.0);
+  \node[ppin,align=center,font=\small] at (0,-66)
+    {PINPLATEPINS: 26 pins \O~4.80 at R=50.00 --- EXTRUDE as pins\\ (face toward ring, carry roller sleeves \O~8.00)};
+
+  % --- Central bore: radius bore_r + e = 9.616 ---
+  \draw[borec,very thick] (0,0) circle (9.616);
+  \node[borec,align=center,font=\small] at (0,14)
+    {Central bore: \O~19.23 (cut through)\\ clears eccentric shaft orbit};
+
+  % --- center mark ---
+  \draw[thin,gray] (-2,0) -- (2,0) (0,-2) -- (0,2);
+
+  % --- callouts ---
+  \draw[->,plc] (-55,40) -- (-35,22);
+  \node[above left,align=left,font=\small] at (-57,42)
+    {\textbf{PINPLATE} --- outer plate\\ \O~116.80, extrude to plate thickness};
+
+  \draw[->,ppin] (55,35) -- (35,20);
+  \node[above right,align=left,font=\small] at (57,37)
+    {\textbf{PINPLATEPINS} (26 pins)\\ \O~4.80 at R=50.00\\ \textbf{EXTRUDE as pins}\\ protruding from face toward ring\\ long enough to reach roller plane};
+
+  \draw[->,borec] (0,-15) -- (0,-25);
+  \node[below,align=center,font=\small] at (0,-28)
+    {\textbf{Central bore}\\ \O~19.23 cut through};
+
+  % --- caption ---
+  \node[align=center,font=\footnotesize\itshape] at (0,-82)
+    {Roller pin plate export --- Y up, mm. Same pin-plate construction as the
+     output carrier, but on the ring's side. The central bore radius is
+     bore\_r + e = 7.212 + 2.404 = 9.616 to clear the spinning eccentric shaft.\\
+     Fit roller sleeves of \O~8.00 over the pins (pin = spindle \O~4.80).\\
+     Reference case: $i=25$, $D_{\max}=120$, $T=10$~N$\cdot$m.};
+\end{tikzpicture}
+\end{document}

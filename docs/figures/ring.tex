@@ -1,0 +1,58 @@
+% Fixed ring export (DXF layers: RING annulus + RINGPINS roller pins).
+% Reference case: i = 25, D_max = 120, T = 10 N.m
+% Build: pdflatex ring.tex && pdftoppm -png -r 300 -singlefile ring.pdf ring
+\documentclass[tikz,border=10pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\definecolor{ringc}{HTML}{1E88E5}   % RING layer
+\definecolor{pinrc}{HTML}{F2A03D}   % RINGPINS layer
+\begin{document}
+\begin{tikzpicture}[scale=0.26,>=Latex,font=\small]
+  % --- RING annulus: bore radius 54.0, outer radius 60.0 ---
+  \fill[ringc!15,even odd rule] (0,0) circle (60.0) (0,0) circle (54.0);
+  \draw[ringc,very thick] (0,0) circle (60.0);
+  \draw[ringc,very thick] (0,0) circle (54.0);
+  % hatch for clarity (simple radial lines)
+  \foreach \a in {0,15,...,345} {
+    \draw[ringc!60!black,thin] (54.0*cos \a,54.0*sin \a) -- (60.0*cos \a,60.0*sin \a);
+  }
+  \node[ringc,align=center,font=\small] at (0,66)
+    {RING annulus: bore \O~108.00, outside \O~120.00};
+
+  % --- RINGPINS: 26 roller pins at R=50.0, radius 0.6*Rr = 2.40 ---
+  \foreach \k in {0,1,...,25} {
+    \pgfmathsetmacro{\a}{360/26*\k}
+    \fill[pinrc!55,fill opacity=0.85] (\a:50.0) circle (2.40);
+    \draw[pinrc!75!black,very thick] (\a:50.0) circle (2.40);
+  }
+  % pitch reference circle
+  \draw[pinrc,thin,dashed] (0,0) circle (50.0);
+  \node[pinrc,align=center,font=\small] at (0,-66)
+    {RINGPINS: 26 pins \O~4.80 at R=50.00 --- PIN PATTERN only\\ (fit roller sleeves \O~8.00 over them)};
+
+  % --- center mark ---
+  \draw[thin,gray] (-2,0) -- (2,0) (0,-2) -- (0,2);
+
+  % --- callouts ---
+  \draw[->,ringc] (-55,40) -- (-35,22);
+  \node[above left,align=left,font=\small] at (-57,42)
+    {\textbf{RING} --- annulus\\ bore \O~108.00, outside \O~120.00\\ extrude to ring width};
+
+  \draw[->,pinrc] (55,35) -- (35,20);
+  \node[above right,align=left,font=\small] at (57,37)
+    {\textbf{RINGPINS} (26 pins)\\ \O~4.80 at R=50.00\\ \textbf{NOT holes in the annulus!}\\
+     Pin pattern for roller sleeves\\
+     (roller \O~8.00 on pin \O~4.80)};
+
+  % --- note about disc sweep ---
+  \draw[gray,thin,dashed] (0,0) circle (48.4);
+  \node[gray,align=center,font=\small] at (0,-54)
+    {Disc sweep max \O~96.79 --- well inside bore};
+
+  % --- caption ---
+  \node[align=center,font=\footnotesize\itshape] at (0,-82)
+    {Fixed ring export --- Y up, mm. The bore is the roller chamber;
+     at the roller plane the ring has NO material inside the bore.
+     The 26 pins are carried by the roller pin plate (next export), bolted to this face.\\
+     Reference case: $i=25$, $D_{\max}=120$, $T=10$~N$\cdot$m.};
+\end{tikzpicture}
+\end{document}

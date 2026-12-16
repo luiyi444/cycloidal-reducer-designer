@@ -1,0 +1,80 @@
+% Cycloid disc export (DXF layers as one profile + output holes + bore).
+% Reference case: i = 25, D_max = 120, T = 10 N.m
+% Build: pdflatex disc.tex && pdftoppm -png -r 300 -singlefile disc.pdf disc
+\documentclass[tikz,border=10pt]{standalone}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{profc}{HTML}{1E88E5}   % PROFILE layer
+\definecolor{outpc}{HTML}{43A047}   % OUTPUT layer
+\definecolor{borec}{HTML}{E53935}   % BORE layer
+\definecolor{pitc}{HTML}{757575}    % PITCH reference layer
+\definecolor{envc}{HTML}{9E9E9E}    % ENVELOPE reference layer
+\begin{document}
+\begin{tikzpicture}[scale=0.30,>=Latex,font=\small]
+  % --- ENVELOPE reference circle ---
+  \draw[envc,thick,dashed] (0,0) circle (60.0);
+  \node[envc,align=center,font=\small] at (0,66) {ENVELOPE: \O~120.0};
+
+  % --- PITCH reference circle ---
+  \draw[pitc,thick,dashed] (0,0) circle (50.0);
+
+  % --- Disc PROFILE (working profile, schematic approximation) ---
+  % The working profile is the inner boundary of rollers (Rr=4) on the
+  % theoretical trochoid (R=50, e=2.404, Zp=26).
+  % Lobe tips reach ~R + e - Rr = 48.4, valleys ~R - e - Rr = 43.6.
+  % We draw a schematic 25-lobed closed curve.
+  \fill[profc!15]
+    \foreach \i in {0,...,24} {
+      let \n1 = {360/25*\i},
+          \n2 = {360/25*\i + 360/25/2},
+          \n3 = {360/25*\i + 360/25} in
+      (\n1:48.4) .. controls (\n2:45.0) .. (\n3:48.4)
+    } -- cycle;
+  \draw[profc,very thick]
+    \foreach \i in {0,...,24} {
+      let \n1 = {360/25*\i},
+          \n2 = {360/25*\i + 360/25/2},
+          \n3 = {360/25*\i + 360/25} in
+      (\n1:48.4) .. controls (\n2:45.0) .. (\n3:48.4)
+    } -- cycle;
+  \node[profc,align=center,font=\small] at (0,-64) {PROFILE --- closed polyline, extrude to disc thickness};
+
+  % --- OUTPUT holes (12 circles at Rd=29.51, radius r_pin+e = 7.404) ---
+  \foreach \k in {0,1,...,11} {
+    \pgfmathsetmacro{\a}{360/12*\k}
+    \draw[outpc,very thick] (\a:29.51) circle (7.404);
+  }
+  % OUTPUT pitch reference circle
+  \draw[outpc,thin,dashed] (0,0) circle (29.51);
+  \node[outpc,align=center,font=\small] at (0,-56)
+    {OUTPUT holes: 12 x \O~14.81 at Rd=29.51 (cut through)\\
+     Dashed circle: pitch reference only, do NOT cut};
+
+  % --- BORE central hole (radius bore_r = 7.212, dia 14.42) ---
+  \draw[borec,very thick] (0,0) circle (7.212);
+  \node[borec,align=center,font=\small] at (0,10)
+    {BORE: \O~14.42 (cut through)\\
+     eccentric bearing seat};
+
+  % --- center mark ---
+  \draw[thin,gray] (-2,0) -- (2,0) (0,-2) -- (0,2);
+
+  % --- callouts ---
+  \draw[->,profc] (-55,35) -- (-30,20);
+  \node[above left,align=left,font=\small] at (-57,37)
+    {\textbf{PROFILE} --- closed disc outline\\ extrude to your thickness};
+
+  \draw[->,outpc] (55,25) -- (35,18);
+  \node[above right,align=left,font=\small] at (57,27)
+    {\textbf{OUTPUT} (12 holes)\\ \O~14.81, pitch Rd=29.51\\ cut through};
+
+  \draw[->,borec] (0,-15) -- (0,-25);
+  \node[below,align=center,font=\small] at (0,-28)
+    {\textbf{BORE}\\ \O~14.42 cut through};
+
+  % --- caption ---
+  \node[align=center,font=\footnotesize\itshape] at (0,-76)
+    {Cycloid disc export --- Y up, mm. Inventor snippet: one 25-th sector spline
+     (circular-pattern 25x about origin). DXF/Fusion: full polyline.\\
+     Reference case: $i=25$, $D_{\max}=120$, $T=10$~N$\cdot$m.};
+\end{tikzpicture}
+\end{document}

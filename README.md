@@ -198,6 +198,8 @@ D_max = 120, T = 10 N·m, every check passing).
 
 ### Cycloid disc
 
+![Cycloid disc export: PROFILE (blue closed polyline), OUTPUT holes (green, 12× Ø14.81 at Rd=29.51), BORE (red, Ø14.42). Dashed circles: ENVELOPE Ø120, PITCH R=50, OUTPUT pitch reference (green dashed). Inventor: one 25-th sector spline, circular-pattern 25× about origin](docs/figures/disc.png)
+
 1. Extrude the `PROFILE` polyline — the closed disc outline — to your
    disc thickness. From the Inventor snippet: the sketch holds one
    `Zc`-th sector as a spline — circular-pattern it `Zc` times about
@@ -257,6 +259,8 @@ comments inside the file.
 
 ### Output carrier
 
+![Output carrier export: CARRIER outer plate (blue, Ø81.02), CARRIERPINS (green, 12 pins Ø10.00 at Rd=29.51 — EXTRUDE as protruding pins), hub bore (red, Ø19.67 cut through). Dashed circle: pin pitch reference](docs/figures/carrier.png)
+
 1. Extrude the outer `CARRIER` circle (Ø `2·plate_r` = 81.02 mm) to your
    plate thickness.
 2. Extrude the `CARRIERPINS` circles (radius `r_pin` = 5.00 mm at radius
@@ -268,6 +272,8 @@ comments inside the file.
    the hub bore for your output shaft.
 
 ### Fixed ring
+
+![Fixed ring export: RING annulus (blue, bore Ø108.00 / outside Ø120.00), RINGPINS (orange, 26 pins Ø4.80 at R=50.00 — PIN PATTERN only, NOT holes). Dashed circle: pin pitch reference. Gray dashed: disc sweep max Ø96.79 inside bore](docs/figures/ring.png)
 
 1. Extrude the annulus between the two `RING` circles — bore Ø
    `2·(R + Rr)` = 108.00 mm, outside Ø `D_max` = 120.00 mm — to the ring
@@ -283,6 +289,8 @@ comments inside the file.
    section), bolted to the ring's face.
 
 ### Roller pin plate
+
+![Roller pin plate export: PINPLATE outer plate (blue, Ø116.80), PINPLATEPINS (orange, 26 pins Ø4.80 at R=50.00 — EXTRUDE as pins toward ring), central bore (red, Ø19.23 cut through — clears eccentric shaft orbit). Dashed circle: pin pitch reference](docs/figures/pinplate.png)
 
 The fixed ring cannot hold its own rollers: at the roller plane every
 millimeter inside the bore belongs to the disc's sweep. The pins
@@ -366,7 +374,7 @@ parity and placeholders).
 | `desktop.py` | Tkinter window — the application |
 | `run.bat` / `run.ps1` | Launchers (check Python and Tkinter first) |
 | `web/` | Optional browser UI (needs third-party packages; documented exception) |
-| `docs/figures/` | TikZ sources and PNGs of the shaft figures above (rebuild with `pdflatex` + `pdftoppm`) |
+| `docs/figures/` | TikZ sources and PNGs for all part diagrams: `disc.tex` (cycloid disc), `shaft-front.tex` / `shaft-side.tex` (eccentric shaft), `carrier.tex` (output carrier), `ring.tex` (fixed ring), `pinplate.tex` (roller pin plate) — rebuild with `pdflatex *.tex && pdftoppm -png -r 300 -singlefile *.pdf *` |
 
 ## Out of scope (documented, not implemented)
 

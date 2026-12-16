@@ -1,0 +1,55 @@
+% Output carrier export (DXF layers: CARRIER plate + CARRIERPINS + hub bore).
+% Reference case: i = 25, D_max = 120, T = 10 N.m
+% Build: pdflatex carrier.tex && pdftoppm -png -r 300 -singlefile carrier.pdf carrier
+\documentclass[tikz,border=10pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\definecolor{carrc}{HTML}{1E88E5}   % CARRIER layer
+\definecolor{pincc}{HTML}{43A047}   % CARRIERPINS layer
+\definecolor{hubc}{HTML}{E53935}    % hub bore
+\begin{document}
+\begin{tikzpicture}[scale=0.26,>=Latex,font=\small]
+  % --- CARRIER outer plate (circle radius plate_r = 40.51) ---
+  \fill[carrc!15] (0,0) circle (40.51);
+  \draw[carrc,very thick] (0,0) circle (40.51);
+  \node[carrc,align=center,font=\small] at (0,48)
+    {CARRIER: outer plate \O~81.02};
+
+  % --- CARRIERPINS: 12 pins at Rd=29.51, radius r_pin=5.00 ---
+  \foreach \k in {0,1,...,11} {
+    \pgfmathsetmacro{\a}{360/12*\k}
+    \fill[pincc!55,fill opacity=0.85] (\a:29.51) circle (5.0);
+    \draw[pincc!75!black,very thick] (\a:29.51) circle (5.0);
+  }
+  % pitch reference circle
+  \draw[pincc,thin,dashed] (0,0) circle (29.51);
+  \node[pincc,align=center,font=\small] at (0,-54)
+    {CARRIERPINS: 12 pins \O~10.00 at Rd=29.51 --- EXTRUDE as pins};
+
+  % --- Hub bore: radius Rd/3 = 9.84 ---
+  \draw[hubc,very thick] (0,0) circle (9.84);
+  \node[hubc,align=center,font=\small] at (0,14)
+    {Hub bore: \O~19.67 (cut through)\\ for output shaft};
+
+  % --- center mark ---
+  \draw[thin,gray] (-2,0) -- (2,0) (0,-2) -- (0,2);
+
+  % --- callouts ---
+  \draw[->,carrc] (-55,35) -- (-32,20);
+  \node[above left,align=left,font=\small] at (-57,37)
+    {\textbf{CARRIER} --- outer plate\\ \O~81.02, extrude to plate thickness};
+
+  \draw[->,pincc] (55,25) -- (35,18);
+  \node[above right,align=left,font=\small] at (57,27)
+    {\textbf{CARRIERPINS} (12 pins)\\ \O~10.00 at Rd=29.51\\ \textbf{EXTRUDE as pins}\\ protruding from one face};
+
+  \draw[->,hubc] (0,-15) -- (0,-25);
+  \node[below,align=center,font=\small] at (0,-28)
+    {\textbf{Hub bore}\\ \O~19.67 cut through};
+
+  % --- caption ---
+  \node[align=center,font=\footnotesize\itshape] at (0,-68)
+    {Output carrier export --- Y up, mm. Pins are PROTRUDING features (not holes).
+     Their length = your call (must cross disc holes + spacers/bearings).\\
+     Reference case: $i=25$, $D_{\max}=120$, $T=10$~N$\cdot$m.};
+\end{tikzpicture}
+\end{document}
