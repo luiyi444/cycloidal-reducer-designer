@@ -17,7 +17,7 @@ import parts
 LAYERS = ("PROFILE", "OUTPUT", "BORE")
 
 _PART_LAYERS = {
-    "ring": ("RING", "RINGPINS"),
+    "ring": ("RING", "RINGPINS", "ROLLERS"),
     "carrier": ("CARRIER", "CARRIERPINS"),
     "pinplate": ("PINPLATE", "PINPLATEPINS"),
     "shaft": ("SHAFT", "JOURNAL", "BEARING"),
@@ -126,6 +126,11 @@ def _write_part(path, design, part, T_in, coupling_reserve):
             a = 2.0 * math.pi * j / design.Zp
             _circle(out, "RINGPINS", design.R * math.cos(a),
                     design.R * math.sin(a), 0.6 * design.Rr)
+        # Roller circles (the actual rollers that contact the disc)
+        for j in range(design.Zp):
+            a = 2.0 * math.pi * j / design.Zp
+            _circle(out, "ROLLERS", design.R * math.cos(a),
+                    design.R * math.sin(a), design.Rr)
     elif part == "carrier":
         plate_r = design.Rd + design.r_pin + design.t_rim
         _circle(out, "CARRIER", 0.0, 0.0, plate_r)

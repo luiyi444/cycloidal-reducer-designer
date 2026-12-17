@@ -74,11 +74,16 @@ def _carrier(design):
 def _ring(design):
     pin_r = 0.6 * design.Rr
     pins = []
+    rollers = []
     for k in range(design.Zp):
         a = 2.0 * math.pi * k / design.Zp
-        pins.append((design.R * math.cos(a), design.R * math.sin(a), pin_r))
+        x = design.R * math.cos(a)
+        y = design.R * math.sin(a)
+        pins.append((x, y, pin_r))
+        rollers.append((x, y, design.Rr))
     return {"inner_r": design.R + design.Rr, "outer_r": design.D_max / 2.0,
-            "pin_r": pin_r, "pin_r_pos": design.R, "pins": pins}
+            "pin_r": pin_r, "pin_r_pos": design.R, "pins": pins,
+            "roller_r": design.Rr, "roller_pos": design.R, "rollers": rollers}
 
 
 def _pin_plate(design):
@@ -106,6 +111,11 @@ def _coupling_table(design, shaft):
                      {"d": shaft["d_ecc"], "e": shaft["offset"]}))
         rows.append(("coupling_stub",
                      {"d": shaft["d_in"], "l": shaft["l_couple"]}))
+    # Roller dimensions for the fixed ring export
+    rows.append(("coupling_roller",
+                 {"d": 2.0 * design.Rr, "r": design.Rr, "pcd": design.R}))
+    rows.append(("coupling_roller_pin",
+                 {"d": 2.0 * 0.6 * design.Rr, "pcd": design.R}))
     return rows
 
 

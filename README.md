@@ -273,7 +273,7 @@ comments inside the file.
 
 ### Fixed ring
 
-![Fixed ring export: RING annulus (blue, bore Ø108.00 / outside Ø120.00), RINGPINS (orange, 26 pins Ø4.80 at R=50.00 — PIN PATTERN only, NOT holes). Dashed circle: pin pitch reference. Gray dashed: disc sweep max Ø96.79 inside bore](docs/figures/ring.png)
+![Fixed ring export: RING annulus (blue, bore Ø108.00 / outside Ø120.00), RINGPINS (orange, 26 pins Ø4.80 at R=50.00 — PIN PATTERN only, NOT holes), ROLLERS (red, 26 rollers Ø8.00 at R=50.00 — the actual rolling elements). Dashed circle: pin pitch reference. Gray dashed: disc sweep max Ø96.79 inside bore](docs/figures/ring.png)
 
 1. Extrude the annulus between the two `RING` circles — bore Ø
    `2·(R + Rr)` = 108.00 mm, outside Ø `D_max` = 120.00 mm — to the ring
@@ -283,10 +283,18 @@ comments inside the file.
    108.00 mm bore).
 2. The `RINGPINS` circles (radius `0.6·Rr` = 2.40 mm at radius
    `R` = 50 mm, `Zp` = 26 of them) are the **roller-pin pattern**, not
-   features to cut in the annulus. At the roller plane the ring has no
+   features to cut in the annulus.
+3. The `ROLLERS` circles (radius `Rr` = 4.00 mm at radius `R` = 50 mm,
+   `Zp` = 26 of them) are the **actual rollers** — the rolling elements
+   that contact the disc profile. Use these to verify roller-to-disc
+   clearance and backlash in CAD. At the roller plane the ring has no
    material inside its bore — the disc lobes sweep through there — so
    the rollers ride on pins carried by the roller pin plate (next
    section), bolted to the ring's face.
+
+The coupling table in the export includes:
+- Roller: Ø `2·Rr` = 8.00 mm (R `Rr` = 4.00 mm) at pitch `R` = 50.00 mm
+- Roller pin: Ø `2·0.6·Rr` = 4.80 mm at pitch `R` = 50.00 mm
 
 ### Roller pin plate
 

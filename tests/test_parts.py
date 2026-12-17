@@ -117,6 +117,27 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(pp["pins"]), self.d.Zp)
         self.assertAlmostEqual(pp["pins"][0][2], 0.6 * self.d.Rr, places=6)
 
+    def test_ring_includes_roller_geometry(self):
+        ring = parts._ring(self.d)
+        self.assertIn("roller_r", ring)
+        self.assertIn("roller_pos", ring)
+        self.assertIn("rollers", ring)
+        self.assertAlmostEqual(ring["roller_r"], self.d.Rr, places=9)
+        self.assertAlmostEqual(ring["roller_pos"], self.d.R, places=9)
+        self.assertEqual(len(ring["rollers"]), self.d.Zp)
+        for x, y, r in ring["rollers"]:
+            self.assertAlmostEqual(r, self.d.Rr, places=9)
+            self.assertAlmostEqual(math.hypot(x, y), self.d.R, places=9)
+
+    def test_ring_coupling_includes_roller_rows(self):
+        p = parts.build_parts(self.d, None)
+        # coupling table is shared across parts; ring part uses ring-specific rows
+        # verify roller entries exist in coupling when shaft is present
+        p_with_shaft = parts.build_parts(self.d, 10.0)
+        coupling_keys = [k for k, _ in p_with_shaft["coupling"]]
+        self.assertIn("coupling_roller", coupling_keys)
+        self.assertIn("coupling_roller_pin", coupling_keys)
+
 
 if __name__ == "__main__":
     unittest.main()

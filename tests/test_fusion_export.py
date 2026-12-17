@@ -34,7 +34,7 @@ class TestFusionScript(unittest.TestCase):
         ring = fusion_export.generate_fusion_script(d, part="ring")
         compile(ring, "ring.py", "exec")
         self.assertEqual(ring.count("addByCenterRadius"),
-                         2 + d.Zp)   # 2 circulos + Zp pines
+                         2 + 2 * d.Zp)   # 2 ring + Zp pins + Zp rollers
         # la tabla de acople viaja como comentarios en cada export de pieza
         self.assertIn("Coupling", ring)
         # disco sin part= == disco con part="disc" (byte-idéntico)
@@ -86,6 +86,27 @@ class TestFusionScript(unittest.TestCase):
         self.assertIn("{:.6f} * MM".format(shaft["offset"]), text)
         self.assertIn("{:.6f} * MM".format(shaft["d_ecc"] / 2.0), text)
         self.assertIn("{:.6f} * MM".format(shaft["d_in"] / 2.0), text)
+
+    def test_ring_fusion_includes_rollers(self):
+        design = cycloid.solve_single(25.0, 120.0)
+        script = fusion_export.generate_fusion_script(design, part="ring")
+        compile(script, "ring_rollers.py", "exec")
+        # Should have: 2 RING circles + Zp RINGPINS + Zp ROLLERS = 2 + 2*Zp circles
+        add_calls = [ln for ln in script.split("\n") if "addByCenterRadius" in ln]
+        self.assertEqual(len(add_calls), 2 + 2 * design.Zp)
+        # Verify roller radius appears in the CIRCLES array
+        self.assertIn("CIRCLES = [", script)
+        # Check that all Zp roller circles have radius Rr
+        circles_section = script.split("CIRCLES = [")[1].split("]")[0]
+        import re
+        radii = re.findall(r'\([^,]+,\s*[^,]+,\s*([\d.]+)\)', circles_section)
+        radii = [float(r) for r in radii]
+        # Radii sequence: 2 ring, then Zp * (pin_r, roller_r)
+        # So roller radii are at positions: 2 + 1, 2 + 3, 2 + 5, ... (0-indexed)
+        roller_radii = radii[3::2]  # skip 2 ring + first pin, then every other
+        self.assertEqual(len(roller_radii), design.Zp)
+        for r in roller_radii:
+            self.assertAlmostEqual(r, design.Rr, places=4)
 
 
 if __name__ == "__main__":

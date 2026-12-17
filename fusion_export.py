@@ -106,8 +106,10 @@ def _part_geometry(design, part, T_in, coupling_reserve):
                    (0.0, 0.0, design.D_max / 2.0)]
         for j in range(design.Zp):
             a = 2.0 * math.pi * j / design.Zp
-            circles.append((design.R * math.cos(a),
-                            design.R * math.sin(a), 0.6 * design.Rr))
+            x = design.R * math.cos(a)
+            y = design.R * math.sin(a)
+            circles.append((x, y, 0.6 * design.Rr))        # RINGPINS
+            circles.append((x, y, design.Rr))              # ROLLERS
     elif part == "carrier":
         circles = [(0.0, 0.0, design.Rd + design.r_pin + design.t_rim),
                    (0.0, 0.0, design.Rd / 3.0)]

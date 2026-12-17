@@ -100,6 +100,8 @@ STRINGS = {
                             "offset {e:.2f} mm",
         "coupling_stub": "Input stub for your coupling: {d:.2f} mm dia, "
                          "reserved length {l:.2f} mm",
+        "coupling_roller": "Roller: {d:.2f} mm dia (R {r:.2f}) at pitch {pcd:.2f}",
+        "coupling_roller_pin": "Roller pin: {d:.2f} mm dia at pitch {pcd:.2f}",
         "diagram_view_top": "Top view",
         "part_assembly": "Assembly section",
         "diagram_disc_profile": "PROFILE",
@@ -267,6 +269,8 @@ STRINGS = {
                             "excentricidad {e:.2f} mm",
         "coupling_stub": "Fuste de entrada para tu acople: {d:.2f} mm de "
                          "diámetro, longitud reservada {l:.2f} mm",
+        "coupling_roller": "Rodillo: {d:.2f} mm de diámetro (R {r:.2f}) en paso {pcd:.2f}",
+        "coupling_roller_pin": "Pin de rodillo: {d:.2f} mm de diámetro en paso {pcd:.2f}",
         "diagram_view_top": "Vista superior",
         "part_assembly": "Conjunto en corte",
         "diagram_disc_profile": "PROFILE",

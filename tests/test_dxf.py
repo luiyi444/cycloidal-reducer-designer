@@ -143,6 +143,23 @@ class TestPartDxf(unittest.TestCase):
         self.assertAlmostEqual(max(plate), pp["plate_r"], places=4)
         self.assertAlmostEqual(min(plate), pp["bore_r"], places=4)
 
+    def test_ring_dxf_includes_rollers_layer(self):
+        path = os.path.join(self.tmp, "ring_rollers.dxf")
+        dxf.write_dxf(path, self.d, part="ring")
+        data = dxf.read_dxf(path)
+        self.assertIn("ROLLERS", data["layers"])
+        roller_circles = [(x, y, r) for l, x, y, r in data["circles"] if l == "ROLLERS"]
+        self.assertEqual(len(roller_circles), self.d.Zp)
+        for x, y, r in roller_circles:
+            self.assertAlmostEqual(r, self.d.Rr, places=4)
+            self.assertAlmostEqual(math.hypot(x, y), self.d.R, places=4)
+        self.assertIn("RING", data["layers"])
+        self.assertIn("RINGPINS", data["layers"])
+        ring_circles = [r for l, _x, _y, r in data["circles"] if l == "RING"]
+        self.assertEqual(len(ring_circles), 2)
+        pin_circles = [c for c in data["circles"] if c[0] == "RINGPINS"]
+        self.assertEqual(len(pin_circles), self.d.Zp)
+
 
 if __name__ == "__main__":
     unittest.main()

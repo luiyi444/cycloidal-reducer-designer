@@ -30,10 +30,10 @@ class TestInventorSnippet(unittest.TestCase):
         design = cycloid.solve_single(25.0, 120.0)
         text = inventor_export.generate_inventor_snippet(design)
         # el disco es su propia pieza: sin rodillos ni circulo de paso -
-        # eso vive en el export de la corona (RING / RINGPINS)
+        # eso vive en el export de la corona (RING / RINGPINS / ROLLERS)
         self.assertNotIn("{:.6f} * MM)".format(design.Rr), text)
         ring = inventor_export.generate_inventor_snippet(design, part="ring")
-        self.assertEqual(ring.count("AddByCenterRadius"), 2 + design.Zp)
+        self.assertEqual(ring.count("AddByCenterRadius"), 2 + 2 * design.Zp)
 
     def test_part_snippets(self):
         d = cycloid.solve_single(25.0, 120.0)
@@ -98,6 +98,19 @@ class TestInventorSnippet(unittest.TestCase):
         self.assertIn("Dim MM As Double = 0.1", text)
         self.assertIn("{:.6f} * MM".format(shaft["offset"]), text)
         self.assertIn("{:.6f} * MM".format(shaft["d_ecc"] / 2.0), text)
+
+    def test_ring_inventor_includes_rollers(self):
+        design = cycloid.solve_single(25.0, 120.0)
+        snippet = inventor_export.generate_inventor_snippet(design, part="ring")
+        # Should have: 2 RING circles + Zp RINGPINS + Zp ROLLERS = 2 + 2*Zp circles
+        calls = [ln for ln in snippet.split("\n") if "AddByCenterRadius" in ln]
+        self.assertEqual(len(calls), 2 + 2 * design.Zp)
+        # Radii sequence: 2 ring, then Zp * (pin_r, roller_r)
+        # Roller radii are in calls at positions: 2+1, 2+3, 2+5... (0-indexed)
+        roller_calls = calls[3::2]
+        self.assertEqual(len(roller_calls), design.Zp)
+        for call in roller_calls:
+            self.assertIn(f"{design.Rr:.6f}", call)
 
 
 if __name__ == "__main__":
