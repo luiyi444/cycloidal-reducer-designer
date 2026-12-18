@@ -1,4 +1,5 @@
 """Tests of the Inventor iLogic/VBA snippet generator."""
+import math
 import unittest
 
 import cycloid
@@ -111,6 +112,24 @@ class TestInventorSnippet(unittest.TestCase):
         self.assertEqual(len(roller_calls), design.Zp)
         for call in roller_calls:
             self.assertIn(f"{design.Rr:.6f}", call)
+
+    def test_disc_2_and_dual_shaft_with_hole_inventor(self):
+        design = cycloid.solve_single(25.0, 120.0)
+        s1 = inventor_export.generate_inventor_snippet(design, part="disc_1")
+        s2 = inventor_export.generate_inventor_snippet(design, part="disc_2")
+        self.assertNotEqual(s1, s2)
+        ang = math.pi / design.Zc
+        self.assertIn("CreatePoint2d({:.6f} * MM, {:.6f} * MM)".format(
+            design.Rd * math.cos(ang), design.Rd * math.sin(ang)), s2)
+
+        shaft_s = inventor_export.generate_inventor_snippet(
+            design, part="shaft", T_in=10.0, n_discs=2, d_shaft_hole=5.0)
+        self.assertIn("CreatePoint2d(-{:.6f} * MM, 0.000000 * MM)".format(
+            design.e), shaft_s)
+        self.assertIn("CreatePoint2d({:.6f} * MM, 0.000000 * MM)".format(
+            design.e), shaft_s)
+        self.assertIn("CreatePoint2d(0.000000 * MM, 0.000000 * MM), 2.500000 * MM",
+                      shaft_s)
 
 
 if __name__ == "__main__":

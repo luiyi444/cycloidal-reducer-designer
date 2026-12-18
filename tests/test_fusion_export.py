@@ -1,4 +1,5 @@
 """Tests of the Fusion 360 script generator."""
+import math
 import unittest
 
 import cycloid
@@ -107,6 +108,24 @@ class TestFusionScript(unittest.TestCase):
         self.assertEqual(len(roller_radii), design.Zp)
         for r in roller_radii:
             self.assertAlmostEqual(r, design.Rr, places=4)
+
+    def test_disc_2_and_dual_shaft_with_hole_fusion(self):
+        design = cycloid.solve_single(25.0, 120.0)
+        s1 = fusion_export.generate_fusion_script(design, part="disc_1")
+        s2 = fusion_export.generate_fusion_script(design, part="disc_2")
+        compile(s1, "d1.py", "exec")
+        compile(s2, "d2.py", "exec")
+        self.assertNotEqual(s1, s2)
+        ang = math.pi / design.Zc
+        self.assertIn("({:.6f}, {:.6f}".format(
+            design.Rd * math.cos(ang), design.Rd * math.sin(ang)), s2)
+
+        shaft_s = fusion_export.generate_fusion_script(
+            design, part="shaft", T_in=10.0, n_discs=2, d_shaft_hole=5.0)
+        compile(shaft_s, "shaft2.py", "exec")
+        self.assertIn("(-{:.6f}, 0.000000".format(design.e), shaft_s)
+        self.assertIn("({:.6f}, 0.000000".format(design.e), shaft_s)
+        self.assertIn("(0.000000, 0.000000, 2.500000)", shaft_s)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 
+import cycloid
 import i18n
 import theme
 
@@ -172,7 +173,7 @@ def _front_view(view, r_max, painter, callouts, note_key=None,
         view.note(note_key, **(note_vals or {}))
 
 
-def _draw_disc(v):
+def _draw_disc(v, disc=1):
     d = v.d
 
     def painter():
@@ -192,8 +193,7 @@ def _draw_disc(v):
             x2, y2 = v.xy(*pts[(k + 1) % len(pts)])
             v.c.create_line(x1, y1, x2, y2, fill=v.color("profile"),
                             width=2)
-        for j in range(d.Z_out):
-            a = 2.0 * math.pi * j / d.Z_out
+        for a in cycloid.output_hole_angles(d, disc=disc):
             v.circle(d.Rd * math.cos(a), d.Rd * math.sin(a), d.hole_r,
                      outline="output", width=2)
         v.circle(0, 0, d.bore_r, outline="stub", width=2)
@@ -288,7 +288,8 @@ def _draw_shaft(v, p):
         v.message("parts_no_torque")
         return
     d = v.d
-    r_max = max(d.bore_r, s["d_ecc"] / 2.0)
+    dual = s.get("n_discs", 1) == 2
+    r_max = max(d.bore_r, s["d_ecc"] / 2.0 + (s["offset"] if dual else 0.0))
 
     def painter():
         # front view in the upper half
@@ -296,11 +297,15 @@ def _draw_shaft(v, p):
         v.scale = min((v.w - LEFT_BAND - RIGHT_BAND) / (2.0 * (r_max + 2.0)),
                       (v.h * 0.42) / (r_max + 2.0))
         v.circle(0, 0, d.bore_r, outline="bearing", dash=(4, 3))
-        v.circle(s["offset"], 0.0, s["d_ecc"] / 2.0, fill="journal",
-                 outline="journal")
+        for jx, jy, jr in s["journals"]:
+            v.circle(jx, jy, jr, fill="journal", outline="journal")
         v.circle(0.0, 0.0, s["d_in"] / 2.0, fill="plate_fill",
                  outline="stub", width=2)
-        for cx in (0.0, s["offset"]):
+        if s.get("d_hole") is not None:
+            v.circle(0.0, 0.0, s["d_hole"] / 2.0, fill="surface",
+                     outline="stub", width=2)
+        centers = [0.0] + [jx for jx, _jy, _jr in s["journals"]]
+        for cx in centers:
             x1, y1 = v.xy(cx - 0.9, 0.0)
             x2, y2 = v.xy(cx + 0.9, 0.0)
             v.c.create_line(x1, y1, x2, y2, fill=v.color("stub"))
@@ -309,7 +314,7 @@ def _draw_shaft(v, p):
             v.c.create_line(x1, y1, x2, y2, fill=v.color("stub"))
         # eccentricity dimension under the front view
         dim_y = v.cy + (r_max + 1.2) * v.scale
-        a = v.xy(0.0, 0.0)
+        a = v.xy(-s["offset"] if dual else 0.0, 0.0)
         b = v.xy(s["offset"], 0.0)
         v.c.create_line(a[0], v.cy, a[0], dim_y,
                         fill=v.color("envelope"))
@@ -317,30 +322,46 @@ def _draw_shaft(v, p):
                         fill=v.color("envelope"))
         v.c.create_line(a[0], dim_y, b[0], dim_y, fill=v.color("envelope"),
                         arrow="both")
-        v.text((a[0] + b[0]) / 2.0, dim_y + 11,
-               "e = {:.2f} mm".format(s["offset"]), "callout", size=8)
-        # side view strip in the lower half, DXF style: both rectangles
+        dim_lbl = ("2e = {:.2f} mm (180 deg)".format(2.0 * s["offset"])
+                   if dual else "e = {:.2f} mm".format(s["offset"]))
+        v.text((a[0] + b[0]) / 2.0, dim_y + 11, dim_lbl, "callout", size=8)
+        # side view strip in the lower half, DXF style: rectangles
         # on one baseline, lengths from the coupling table
-        total = s["l_ecc"] + s["l_couple"]
+        n_j = 2 if dual else 1
+        total = n_j * s["l_ecc"] + s["l_couple"]
         sx = (v.w - LEFT_BAND - RIGHT_BAND - 20.0) / total
-        sy = min(3.0 * sx, (v.h * 0.14) / (s["d_ecc"] / 2.0))
+        sy = min(3.0 * sx, (v.h * 0.14) / (s["d_ecc"] / 2.0 + s["offset"]))
         base = v.h * 0.80
         x0 = (v.w - total * sx) / 2.0
         jw = s["l_ecc"] * sx
         sw = s["l_couple"] * sx
         jh = s["d_ecc"] / 2.0 * sy
         sh = s["d_in"] / 2.0 * sy
-        v.c.create_rectangle(x0, base - jh, x0 + jw, base + jh,
-                             fill=v.color("journal"),
-                             outline=v.color("journal"))
-        v.c.create_rectangle(x0 + jw, base - sh, x0 + jw + sw, base + sh,
+        if dual:
+            ey = s["offset"] * sy
+            v.c.create_rectangle(x0, base - ey - jh, x0 + jw, base - ey + jh,
+                                 fill=v.color("journal"),
+                                 outline=v.color("journal"))
+            v.c.create_rectangle(x0 + jw, base + ey - jh,
+                                 x0 + 2 * jw, base + ey + jh,
+                                 fill=v.color("journal"),
+                                 outline=v.color("journal"))
+            stub_x = x0 + 2 * jw
+            v.text(x0 + jw, base + ey + jh + 12,
+                   "2x {:.2f}".format(s["l_ecc"]), "journal", size=8)
+        else:
+            v.c.create_rectangle(x0, base - jh, x0 + jw, base + jh,
+                                 fill=v.color("journal"),
+                                 outline=v.color("journal"))
+            stub_x = x0 + jw
+            v.text(x0 + jw / 2.0, base + jh + 12,
+                   "{:.2f}".format(s["l_ecc"]), "journal", size=8)
+        v.c.create_rectangle(stub_x, base - sh, stub_x + sw, base + sh,
                              fill=v.color("plate_fill"),
                              outline=v.color("stub"), width=2)
         v.c.create_line(x0 - 8, base, x0 + total * sx + 8, base,
                         fill=v.color("envelope"), dash=(6, 3))
-        v.text(x0 + jw / 2.0, base + jh + 12,
-               "{:.2f}".format(s["l_ecc"]), "journal", size=8)
-        v.text(x0 + jw + sw / 2.0, base + sh + 12,
+        v.text(stub_x + sw / 2.0, base + sh + 12,
                "{:.2f}".format(s["l_couple"]), "stub", size=8)
 
     def callouts(mid):
@@ -451,7 +472,9 @@ def _draw_assembly(v, p):
 
 
 _VIEWS = {
-    "disc": lambda v, p: _draw_disc(v),
+    "disc": lambda v, p: _draw_disc(v, disc=1),
+    "disc_1": lambda v, p: _draw_disc(v, disc=1),
+    "disc_2": lambda v, p: _draw_disc(v, disc=2),
     "ring": lambda v, p: _draw_ring(v),
     "carrier": lambda v, p: _draw_carrier(v),
     "pinplate": lambda v, p: _draw_pinplate(v),

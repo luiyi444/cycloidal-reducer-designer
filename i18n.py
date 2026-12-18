@@ -74,6 +74,8 @@ STRINGS = {
         "check_fail": "FAIL",
         "section_parts": "Transmission parts",
         "part_disc": "Cycloid disc",
+        "part_disc_1": "Cycloid disc 1",
+        "part_disc_2": "Cycloid disc 2 (rotated)",
         "part_ring": "Fixed ring",
         "part_carrier": "Output carrier",
         "part_pinplate": "Roller pin plate",
@@ -85,6 +87,9 @@ STRINGS = {
         "parts_shaft_line": "Eccentric shaft: shaft {d_in:.2f} mm, "
                             "journal {d_ecc:.2f} mm, offset {e:.2f} mm, "
                             "length {t:.1f} mm",
+        "parts_shaft_dual_line": "Dual eccentric shaft: stub {d_in:.2f} mm, "
+                                 "2x journal {d_ecc:.2f} mm at +/-{e:.2f} mm "
+                                 "(180 deg), length {t:.1f} mm",
         "parts_carrier_line": "Output carrier: plate {plate_r:.2f} mm, "
                               "{z} pins of {pin_r:.2f} mm at {pcd:.2f} mm",
         "parts_ring_line": "Fixed ring: bore {inner_r:.2f} mm, outside "
@@ -98,8 +103,11 @@ STRINGS = {
                             "OD {od:.2f} mm, width {w:.2f} mm",
         "coupling_journal": "Eccentric journal: {d:.2f} mm dia, "
                             "offset {e:.2f} mm",
+        "coupling_journal_dual": "Dual eccentric journals (180 deg): "
+                                 "{d:.2f} mm dia, offset +/-{e:.2f} mm",
         "coupling_stub": "Input stub for your coupling: {d:.2f} mm dia, "
                          "reserved length {l:.2f} mm",
+        "coupling_shaft_hole": "Input shaft center hole: {d:.2f} mm dia",
         "coupling_roller": "Roller: {d:.2f} mm dia (R {r:.2f}) at pitch {pcd:.2f}",
         "coupling_roller_pin": "Roller pin: {d:.2f} mm dia at pitch {pcd:.2f}",
         "diagram_view_top": "Top view",
@@ -123,11 +131,18 @@ STRINGS = {
         "diagram_shaft_side": "Side view",
         "diagram_assembly_note": "Schematic section",
         "btn_refresh": "Refresh",
-        "field_torque": "Input torque T (N*m)",
+        "field_dual_disc": "2 cycloid discs (180 deg)",
+        "field_torque": "Approx. torque T (N*m)",
+        "torque_hint": "Enter approx. torque to generate the eccentric shaft",
+        "field_shaft_hole": "Input shaft hole dia (mm)",
         "field_reserve": "Coupling reserve (mm)",
         "check_bore_fit": "Eccentric bearing fits the disc bore",
         "check_journal_covers": "Journal covers the input shaft minimum",
         "check_journal_torsion": "Journal torsion under T_ecc",
+        "check_shaft_hole_fit": "Input shaft center hole fits inside stub",
+        "guidance_shaft_hole_fit": "Input shaft hole {d_hole:.2f} mm is "
+                                   "larger than stub {d_in:.2f} mm: reduce "
+                                   "hole diameter or raise torque.",
         "guidance_bore_fit": "The eccentric journal {d_ecc:.2f} mm plus its "
                              "bearing does not fit the disc bore "
                              "{d_bore:.2f} mm: lower the input torque or "
@@ -241,6 +256,8 @@ STRINGS = {
         "check_fail": "FALLA",
         "section_parts": "Piezas",
         "part_disc": "Disco cicloidal",
+        "part_disc_1": "Disco cicloidal 1 (disco_1)",
+        "part_disc_2": "Disco cicloidal 2 (disco_2)",
         "part_ring": "Corona fija",
         "part_carrier": "Portasalidas",
         "part_pinplate": "Placa de pines de rodillos",
@@ -252,6 +269,9 @@ STRINGS = {
         "parts_shaft_line": "Eje excéntrico: fuste {d_in:.2f} mm, muñón "
                             "{d_ecc:.2f} mm, excentricidad {e:.2f} mm, "
                             "longitud {t:.1f} mm",
+        "parts_shaft_dual_line": "Eje excéntrico doble: fuste {d_in:.2f} mm, "
+                                 "2x muñón {d_ecc:.2f} mm a +/-{e:.2f} mm "
+                                 "(180°), long. {t:.1f} mm",
         "parts_carrier_line": "Portasalidas: placa {plate_r:.2f} mm, {z} "
                               "pines de {pin_r:.2f} mm a {pcd:.2f} mm",
         "parts_ring_line": "Corona fija: interior {inner_r:.2f} mm, "
@@ -267,8 +287,12 @@ STRINGS = {
                             "exterior {od:.2f} mm, ancho {w:.2f} mm",
         "coupling_journal": "Muñón excéntrico: {d:.2f} mm de diámetro, "
                             "excentricidad {e:.2f} mm",
+        "coupling_journal_dual": "Doble muñón excéntrico (180°): {d:.2f} mm "
+                                 "de diámetro, excentricidad +/-{e:.2f} mm",
         "coupling_stub": "Fuste de entrada para tu acople: {d:.2f} mm de "
                          "diámetro, longitud reservada {l:.2f} mm",
+        "coupling_shaft_hole": "Orificio central eje de entrada: {d:.2f} mm "
+                               "de diámetro",
         "coupling_roller": "Rodillo: {d:.2f} mm de diámetro (R {r:.2f}) en paso {pcd:.2f}",
         "coupling_roller_pin": "Pin de rodillo: {d:.2f} mm de diámetro en paso {pcd:.2f}",
         "diagram_view_top": "Vista superior",
@@ -292,11 +316,18 @@ STRINGS = {
         "diagram_shaft_side": "Vista lateral",
         "diagram_assembly_note": "Corte esquemático",
         "btn_refresh": "Actualizar",
-        "field_torque": "Par de entrada T (N*m)",
+        "field_dual_disc": "2 discos cicloidales (180°)",
+        "field_torque": "Torque aprox. T (N*m)",
+        "torque_hint": "Ingresa un torque aprox. para generar el eje excéntrico",
+        "field_shaft_hole": "Diám. eje entrada (orificio) (mm)",
         "field_reserve": "Reserva de acople (mm)",
         "check_bore_fit": "El rodamiento excéntrico cabe en el taladro del disco",
         "check_journal_covers": "El muñón cubre el mínimo del fuste de entrada",
         "check_journal_torsion": "Torsión del muñón bajo T_ecc",
+        "check_shaft_hole_fit": "El orificio del eje de entrada cabe en el fuste",
+        "guidance_shaft_hole_fit": "El orificio de {d_hole:.2f} mm supera el "
+                                   "fuste de {d_in:.2f} mm: reduce el diámetro "
+                                   "o aumenta el torque.",
         "guidance_bore_fit": "El muñón excéntrico de {d_ecc:.2f} mm más su "
                              "rodamiento no cabe en el taladro del disco de "
                              "{d_bore:.2f} mm: baja el par de entrada o "

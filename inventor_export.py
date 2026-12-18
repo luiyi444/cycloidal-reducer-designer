@@ -35,18 +35,24 @@ Dim MM As Double = 0.1
 """
 
 
-def _part_circle_lines(design, part, T_in, coupling_reserve):
+def _part_circle_lines(design, part, T_in, coupling_reserve, n_discs=1,
+                       d_shaft_hole=None):
     """Coupling-table comments plus one AddByCenterRadius call per circle
     of the part's front view."""
     if part == "shaft":
-        out = parts.require_exportable_shaft(design, T_in, coupling_reserve)
+        out = parts.require_exportable_shaft(
+            design, T_in, coupling_reserve, n_discs=n_discs,
+            d_shaft_hole=d_shaft_hole)
         s = out["shaft"]
-        circles = [(0.0, 0.0, design.bore_r),
-                   (s["offset"], 0.0, s["d_ecc"] / 2.0),
-                   (0.0, 0.0, s["d_in"] / 2.0)]
+        circles = [(0.0, 0.0, design.bore_r)]
+        circles.extend(s["journals"])
+        circles.append((0.0, 0.0, s["d_in"] / 2.0))
+        if s.get("d_hole") is not None:
+            circles.append((0.0, 0.0, s["d_hole"] / 2.0))
         coupling = out["coupling"]
     else:
-        out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
+        out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve,
+                                n_discs=n_discs, d_shaft_hole=d_shaft_hole)
         if part == "ring":
             circles = [(0.0, 0.0, design.R + design.Rr),
                        (0.0, 0.0, design.D_max / 2.0)]
@@ -83,17 +89,22 @@ def _part_circle_lines(design, part, T_in, coupling_reserve):
 
 
 def generate_inventor_snippet(design, part="disc", T_in=None,
-                              coupling_reserve=None):
+                              coupling_reserve=None, n_discs=1,
+                              d_shaft_hole=None):
     """Return the iLogic/VBA snippet for the design as a string.
 
-    part="disc" keeps the historical full-disc snippet; "ring", "carrier"
-    and "shaft" return one transmission part as front-view circles with
-    the coupling table as comments.
+    part="disc" / "disc_1" / "disc_2" return the disc snippet (disc_2
+    rotates output holes by 180/(Zp-1) deg); "ring", "carrier",
+    "pinplate" and "shaft" return one transmission part as front-view
+    circles with the coupling table as comments.
     """
-    if part != "disc":
+    if part not in ("disc", "disc_1", "disc_2"):
         head = _HEADER.format(i_real=design.i_real, zc=design.Zc)
         return head + "\n".join(
-            _part_circle_lines(design, part, T_in, coupling_reserve)) + "\n"
+            _part_circle_lines(design, part, T_in, coupling_reserve,
+                               n_discs=n_discs,
+                               d_shaft_hole=d_shaft_hole)) + "\n"
+    disc = 2 if part == "disc_2" else 1
     pts = cycloid.export_profile_sector(design)
     lines = [_HEADER.format(i_real=design.i_real, zc=design.Zc)]
     lines.append(
@@ -124,8 +135,7 @@ def generate_inventor_snippet(design, part="disc", T_in=None,
                  "tg.CreatePoint2d(0.000000 * MM, 0.000000 * MM),"
                  " {:.6f} * MM)"
                  .format(design.bore_r))
-    for j in range(design.Z_out):
-        a = 2.0 * math.pi * j / design.Z_out
+    for a in cycloid.output_hole_angles(design, disc=disc):
         lines.append(
             "Call sk.SketchCircles.AddByCenterRadius("
             "tg.CreatePoint2d({:.6f} * MM, {:.6f} * MM), {:.6f} * MM)".format(

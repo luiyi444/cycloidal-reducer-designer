@@ -119,6 +119,20 @@ def export_profile(design, per_lobe=120):
     return profile_working(design.R, design.e, design.Zp, design.Rr, n)
 
 
+def output_hole_angles(design, disc=1):
+    """Angular positions (radians) of the output pin holes for disc 1 or 2.
+
+    In a 2-disc drive (180 deg opposed eccentrics), disc 2 keeps the same
+    outer profile and rotates its output holes by 180 / (Zp - 1) degrees
+    (= pi / Zc radians) so they align with the carrier pins.
+    """
+    if disc not in (1, 2):
+        raise ValueError("disc must be 1 or 2")
+    offset = 0.0 if disc == 1 else math.pi / design.Zc
+    return [2.0 * math.pi * j / design.Z_out + offset
+            for j in range(design.Z_out)]
+
+
 def export_profile_sector(design, per_sector=120):
     """One Zc-th of the export profile, for circular-pattern workflows.
 

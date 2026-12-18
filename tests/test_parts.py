@@ -138,6 +138,31 @@ class TestParts(unittest.TestCase):
         self.assertIn("coupling_roller", coupling_keys)
         self.assertIn("coupling_roller_pin", coupling_keys)
 
+    def test_shaft_sizes_dual_disc_has_two_180_deg_journals(self):
+        s = parts.shaft_sizes(self.d, 10.0, n_discs=2)
+        self.assertEqual(s["n_discs"], 2)
+        self.assertEqual(len(s["journals"]), 2)
+        (x1, y1, r1), (x2, y2, r2) = s["journals"]
+        self.assertAlmostEqual(x1, self.d.e)
+        self.assertAlmostEqual(y1, 0.0)
+        self.assertAlmostEqual(x2, -self.d.e)
+        self.assertAlmostEqual(y2, 0.0)
+        self.assertAlmostEqual(r1, r2)
+
+    def test_shaft_sizes_rejects_invalid_n_discs(self):
+        with self.assertRaises(ValueError):
+            parts.shaft_sizes(self.d, 10.0, n_discs=3)
+
+    def test_shaft_sizes_input_hole(self):
+        s = parts.shaft_sizes(self.d, 10.0, d_shaft_hole=5.0)
+        self.assertAlmostEqual(s["d_hole"], 5.0)
+        p = parts.build_parts(self.d, 10.0, d_shaft_hole=5.0)
+        keys = [k for k, _ in p["coupling"]]
+        self.assertIn("coupling_shaft_hole", keys)
+        p_bad = parts.build_parts(self.d, 10.0, d_shaft_hole=50.0)
+        failed = {c.key for c in p_bad["checks"] if not c.passed}
+        self.assertIn("shaft_hole_fit", failed)
+
 
 if __name__ == "__main__":
     unittest.main()

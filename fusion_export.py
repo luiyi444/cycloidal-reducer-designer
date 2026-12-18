@@ -92,15 +92,22 @@ def run(context):
 """
 
 
-def _part_geometry(design, part, T_in, coupling_reserve):
+def _part_geometry(design, part, T_in, coupling_reserve, n_discs=1,
+                   d_shaft_hole=None):
     """(front-view circles, coupling table rows) for one part."""
     if part == "shaft":
-        out = parts.require_exportable_shaft(design, T_in, coupling_reserve)
+        out = parts.require_exportable_shaft(
+            design, T_in, coupling_reserve, n_discs=n_discs,
+            d_shaft_hole=d_shaft_hole)
         s = out["shaft"]
-        return ([(0.0, 0.0, design.bore_r),
-                 (s["offset"], 0.0, s["d_ecc"] / 2.0),
-                 (0.0, 0.0, s["d_in"] / 2.0)], out["coupling"])
-    out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
+        circles = [(0.0, 0.0, design.bore_r)]
+        circles.extend(s["journals"])
+        circles.append((0.0, 0.0, s["d_in"] / 2.0))
+        if s.get("d_hole") is not None:
+            circles.append((0.0, 0.0, s["d_hole"] / 2.0))
+        return circles, out["coupling"]
+    out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve,
+                            n_discs=n_discs, d_shaft_hole=d_shaft_hole)
     if part == "ring":
         circles = [(0.0, 0.0, design.R + design.Rr),
                    (0.0, 0.0, design.D_max / 2.0)]
@@ -130,17 +137,21 @@ def _part_geometry(design, part, T_in, coupling_reserve):
 
 
 def generate_fusion_script(design, part="disc", T_in=None,
-                           coupling_reserve=None):
+                           coupling_reserve=None, n_discs=1,
+                           d_shaft_hole=None):
     """Return the Fusion 360 API script for the design as a string.
 
-    part="disc" keeps the historical full-disc script; "ring", "carrier"
-    and "shaft" return one transmission part as front-view circles with
-    the coupling table as comments. The shaft refuses to export without
-    a torque, without an eccentric stage, or while a coupling check fails.
+    part="disc" / "disc_1" / "disc_2" return the disc script (disc_2
+    rotates output holes by 180/(Zp-1) deg); "ring", "carrier",
+    "pinplate" and "shaft" return one transmission part as front-view
+    circles with the coupling table as comments. The shaft refuses to
+    export without a torque, without an eccentric stage, or while a
+    coupling check fails.
     """
-    if part != "disc":
-        circles, coupling_rows = _part_geometry(design, part, T_in,
-                                                coupling_reserve)
+    if part not in ("disc", "disc_1", "disc_2"):
+        circles, coupling_rows = _part_geometry(
+            design, part, T_in, coupling_reserve, n_discs=n_discs,
+            d_shaft_hole=d_shaft_hole)
         data = "\n".join("    ({:.6f}, {:.6f}, {:.6f}),".format(x, y, r)
                          for x, y, r in circles)
         calls = "\n".join(
@@ -153,16 +164,17 @@ def generate_fusion_script(design, part="disc", T_in=None,
         return _PART_TEMPLATE.format(
             part_name=i18n.t("part_" + part, "en"), i_real=design.i_real,
             zc=design.Zc, circles=data, calls=calls, coupling=coupling)
+    disc = 2 if part == "disc_2" else 1
     full = cycloid.export_profile(design)
     step = max(1, len(full) // 780)
     profile = ",\n    ".join("({:.6f}, {:.6f})".format(x, y)
                              for x, y in full[::step])
     holes = ",\n    ".join(
         "({:.6f}, {:.6f}, {:.6f})".format(
-            design.Rd * math.cos(2.0 * math.pi * j / design.Z_out),
-            design.Rd * math.sin(2.0 * math.pi * j / design.Z_out),
+            design.Rd * math.cos(a),
+            design.Rd * math.sin(a),
             design.hole_r)
-        for j in range(design.Z_out))
+        for a in cycloid.output_hole_angles(design, disc=disc))
     return _TEMPLATE.format(profile=profile, holes=holes,
                             i_real=design.i_real, zc=design.Zc,
                             output_r=design.Rd, bore_r=design.bore_r)

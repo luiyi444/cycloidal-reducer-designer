@@ -47,24 +47,26 @@ def _rect(out, layer, x1, y1, x2, y2):
     _line(out, layer, x1, y2, x1, y1)
 
 
-def write_dxf(path, design, part="disc", T_in=None, coupling_reserve=None):
+def write_dxf(path, design, part="disc", T_in=None, coupling_reserve=None,
+              n_discs=1, d_shaft_hole=None):
     """Write the design as DXF R12 ASCII (mm).
 
-    part="disc" keeps the historical single-file output; "ring",
-    "carrier" and "shaft" write only that transmission part, with the
-    coupling table attached as 999 comments. The shaft refuses to export
-    without a torque, without an eccentric stage, or while a coupling
-    check fails.
+    part="disc" / "disc_1" / "disc_2" write the disc (disc_2 rotates
+    output holes by 180/(Zp-1) deg); "ring", "carrier", "pinplate" and
+    "shaft" write only that transmission part, with the coupling table
+    attached as 999 comments. The shaft refuses to export without a
+    torque, without an eccentric stage, or while a coupling check fails.
     """
-    if part == "disc":
-        _write_disc(path, design)
+    if part in ("disc", "disc_1", "disc_2"):
+        _write_disc(path, design, disc=2 if part == "disc_2" else 1)
         return
     if part not in _PART_LAYERS:
         raise ValueError("unknown part: {}".format(part))
-    _write_part(path, design, part, T_in, coupling_reserve)
+    _write_part(path, design, part, T_in, coupling_reserve, n_discs,
+                d_shaft_hole)
 
 
-def _write_disc(path, design):
+def _write_disc(path, design, disc=1):
     out = []
     _pairs(out, 0, "SECTION", 2, "HEADER")
     _pairs(out, 9, "$ACADVER", 1, "AC1009")
@@ -87,8 +89,7 @@ def _write_disc(path, design):
 
     _circle(out, "BORE", 0.0, 0.0, design.bore_r)
     _circle(out, "OUTPUT", 0.0, 0.0, design.Rd)
-    for j in range(design.Z_out):
-        a = 2.0 * math.pi * j / design.Z_out
+    for a in cycloid.output_hole_angles(design, disc=disc):
         _circle(out, "OUTPUT", design.Rd * math.cos(a),
                 design.Rd * math.sin(a), design.hole_r)
 
@@ -97,13 +98,17 @@ def _write_disc(path, design):
         fh.write("\n".join(out) + "\n")
 
 
-def _write_part(path, design, part, T_in, coupling_reserve):
+def _write_part(path, design, part, T_in, coupling_reserve, n_discs=1,
+                d_shaft_hole=None):
     """One transmission part: front view (mm, Y up), side view at the
     right of it (x from D_max), coupling table as 999 comments."""
     if part == "shaft":
-        p = parts.require_exportable_shaft(design, T_in, coupling_reserve)
+        p = parts.require_exportable_shaft(
+            design, T_in, coupling_reserve, n_discs=n_discs,
+            d_shaft_hole=d_shaft_hole)
     else:
-        p = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve)
+        p = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve,
+                              n_discs=n_discs, d_shaft_hole=d_shaft_hole)
     out = []
     _pairs(out, 0, "SECTION", 2, "HEADER")
     _pairs(out, 9, "$ACADVER", 1, "AC1009")
@@ -150,13 +155,29 @@ def _write_part(path, design, part, T_in, coupling_reserve):
     else:
         shaft = p["shaft"]
         _circle(out, "BEARING", 0.0, 0.0, design.bore_r)
-        _circle(out, "JOURNAL", shaft["offset"], 0.0, shaft["d_ecc"] / 2.0)
+        for jx, jy, jr in shaft["journals"]:
+            _circle(out, "JOURNAL", jx, jy, jr)
         _circle(out, "SHAFT", 0.0, 0.0, shaft["d_in"] / 2.0)
+        if shaft.get("d_hole") is not None:
+            _circle(out, "SHAFT", 0.0, 0.0, shaft["d_hole"] / 2.0)
         x0 = design.D_max
-        _rect(out, "JOURNAL", x0, -shaft["d_ecc"] / 2.0,
-              x0 + shaft["l_ecc"], shaft["d_ecc"] / 2.0)
-        _rect(out, "SHAFT", x0 + shaft["l_ecc"], -shaft["d_in"] / 2.0,
-              x0 + shaft["l_ecc"] + shaft["l_couple"], shaft["d_in"] / 2.0)
+        if shaft.get("n_discs", 1) == 2:
+            e = shaft["offset"]
+            _rect(out, "JOURNAL", x0, e - shaft["d_ecc"] / 2.0,
+                  x0 + shaft["l_ecc"], e + shaft["d_ecc"] / 2.0)
+            _rect(out, "JOURNAL", x0 + shaft["l_ecc"],
+                  -e - shaft["d_ecc"] / 2.0,
+                  x0 + 2.0 * shaft["l_ecc"], -e + shaft["d_ecc"] / 2.0)
+            _rect(out, "SHAFT", x0 + 2.0 * shaft["l_ecc"],
+                  -shaft["d_in"] / 2.0,
+                  x0 + 2.0 * shaft["l_ecc"] + shaft["l_couple"],
+                  shaft["d_in"] / 2.0)
+        else:
+            _rect(out, "JOURNAL", x0, -shaft["d_ecc"] / 2.0,
+                  x0 + shaft["l_ecc"], shaft["d_ecc"] / 2.0)
+            _rect(out, "SHAFT", x0 + shaft["l_ecc"], -shaft["d_in"] / 2.0,
+                  x0 + shaft["l_ecc"] + shaft["l_couple"],
+                  shaft["d_in"] / 2.0)
 
     _pairs(out, 0, "ENDSEC")
     for key, values in p["coupling"]:

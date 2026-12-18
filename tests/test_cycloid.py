@@ -222,6 +222,18 @@ class TestSolveSingle(unittest.TestCase):
         self.assertIn("25", line)
         self.assertIn("contrario", line)
 
+    def test_output_hole_angles_dual_disc_rotation(self):
+        d = cycloid.solve_single(25.0, 120.0)
+        a1 = cycloid.output_hole_angles(d, disc=1)
+        a2 = cycloid.output_hole_angles(d, disc=2)
+        self.assertEqual(len(a1), d.Z_out)
+        self.assertEqual(len(a2), d.Z_out)
+        expected_deg = 180.0 / (d.Zp - 1)
+        for ang1, ang2 in zip(a1, a2):
+            self.assertAlmostEqual(math.degrees(ang2 - ang1), expected_deg, places=9)
+        with self.assertRaises(ValueError):
+            cycloid.output_hole_angles(d, disc=3)
+
 
 class TestRobustGeometry(unittest.TestCase):
     def test_small_roller_profile_not_collapsed(self):

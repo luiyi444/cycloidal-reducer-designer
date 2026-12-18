@@ -160,6 +160,38 @@ class TestPartDxf(unittest.TestCase):
         pin_circles = [c for c in data["circles"] if c[0] == "RINGPINS"]
         self.assertEqual(len(pin_circles), self.d.Zp)
 
+    def test_disc_2_dxf_rotates_output_holes(self):
+        p1 = os.path.join(self.tmp, "disco_1.dxf")
+        p2 = os.path.join(self.tmp, "disco_2.dxf")
+        dxf.write_dxf(p1, self.d, part="disc_1")
+        dxf.write_dxf(p2, self.d, part="disc_2")
+        r1 = dxf.read_dxf(p1)
+        r2 = dxf.read_dxf(p2)
+        h1 = [(x, y) for layer, x, y, r in r1["circles"]
+              if layer == "OUTPUT" and abs(r - self.d.hole_r) < 1e-6]
+        h2 = [(x, y) for layer, x, y, r in r2["circles"]
+              if layer == "OUTPUT" and abs(r - self.d.hole_r) < 1e-6]
+        self.assertEqual(len(h1), self.d.Z_out)
+        self.assertEqual(len(h2), self.d.Z_out)
+        a1 = math.atan2(h1[0][1], h1[0][0])
+        a2 = math.atan2(h2[0][1], h2[0][0])
+        self.assertAlmostEqual(math.degrees(a2 - a1), 180.0 / self.d.Zc, places=4)
+
+    def test_shaft_dxf_dual_disc_and_input_hole(self):
+        p = os.path.join(self.tmp, "shaft.dxf")
+        dxf.write_dxf(p, self.d, part="shaft", T_in=10.0, n_discs=2,
+                      d_shaft_hole=5.0)
+        r = dxf.read_dxf(p)
+        journals = [(x, y, rad) for layer, x, y, rad in r["circles"]
+                    if layer == "JOURNAL"]
+        self.assertEqual(len(journals), 2)
+        xs = sorted(x for x, _y, _r in journals)
+        self.assertAlmostEqual(xs[0], -self.d.e, places=5)
+        self.assertAlmostEqual(xs[1], self.d.e, places=5)
+        shaft_circles = [(x, y, rad) for layer, x, y, rad in r["circles"]
+                         if layer == "SHAFT"]
+        self.assertTrue(any(abs(rad - 2.5) < 1e-5 for _x, _y, rad in shaft_circles))
+
 
 if __name__ == "__main__":
     unittest.main()

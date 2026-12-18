@@ -21,7 +21,6 @@ import fusion_export
 import i18n
 import inventor_export
 import parts
-import rv
 import theme
 
 CANVAS = 460
@@ -33,7 +32,6 @@ CARD_TITLE_KEYS = {
     "params": "section_params",
     "schematic": "section_schematic",
     "results": "section_results",
-    "rvguide": "rv_guide_title",
 }
 
 # single source of every schematic element color: the drawing and the
@@ -199,34 +197,17 @@ class App(tk.Tk):
         self._build_results(results_inner)
         results_inner.bind("<Configure>", self._on_results_resize)
 
-        # RV guide: a full-width card between the three windows and the
-        # status strip, so it never inflates the narrow params column
-        self.rv_guide, self.rv_guide_inner = self._window_card(
-            self, "rvguide", "rv_guide_title")
-        self.rv_guide._is_rv_guide = True
-        self.rv_guide_body = tk.Label(
-            self.rv_guide_inner, bg=theme.COLORS["surface"],
-            fg=theme.COLORS["text"], wraplength=340,
-            justify="left", font=theme.serif(9))
-        self.rv_guide_body.pack(fill="x", pady=(0, 2))
-        self.rv_guide.pack_forget()   # hidden until the RV mode is picked
-
     def _build_params(self, inner):
         inner.columnconfigure(1, weight=1)
-        self.mode_var = tk.StringVar(value="cycloid")
-        for row, (value, key) in enumerate((("cycloid", "mode_cycloid"),
-                                            ("rv", "mode_rv")), start=0):
-            rb = tk.Radiobutton(
-                inner, value=value, variable=self.mode_var,
-                command=lambda: self.set_mode(self.mode_var.get()),
-                bg=theme.COLORS["surface"],
-                fg=theme.COLORS["text"], activebackground=theme.COLORS["surface"],
-                selectcolor=FIELD_BG, font=theme.serif(10))
-            rb.grid(row=row, column=0, columnspan=2, sticky="w")
-            if value == "cycloid":
-                self.mode_cycloid_rb = rb
-            else:
-                self.mode_rv_rb = rb
+        self.dual_disc_var = tk.BooleanVar(value=False)
+        self.dual_disc_cb = tk.Checkbutton(
+            inner, variable=self.dual_disc_var,
+            command=self._on_dual_disc_toggle,
+            bg=theme.COLORS["surface"], fg=theme.COLORS["text"],
+            activebackground=theme.COLORS["surface"],
+            selectcolor=FIELD_BG, font=theme.serif(10))
+        self.dual_disc_cb.grid(row=0, column=0, columnspan=2, sticky="w",
+                               pady=(0, 4))
 
         self._field(inner, 2, "ratio").insert(0, "25")
         self._field(inner, 3, "dmax").insert(0, "120")
@@ -245,10 +226,17 @@ class App(tk.Tk):
         self._field(inner, 11, "tol").insert(0, "5")
         self._field(inner, 12, "nalt").insert(0, "3")
         self._field(inner, 13, "torque")
-        self._field(inner, 14, "reserve")
+        self.torque_hint_label = tk.Label(
+            inner, bg=theme.COLORS["surface"],
+            fg=theme.COLORS["primary_strong"], anchor="w",
+            justify="left", wraplength=220, font=theme.serif(8, "italic"))
+        self.torque_hint_label.grid(row=14, column=0, columnspan=2,
+                                    sticky="w", pady=(0, 4))
+        self._field(inner, 15, "shaft_hole")
+        self._field(inner, 16, "reserve")
 
         export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
-        export_frame.grid(row=15, column=0, columnspan=2,
+        export_frame.grid(row=17, column=0, columnspan=2,
                           sticky="we", pady=(14, 0))
         self._PART_VALUES = ("disc", "ring", "carrier", "pinplate", "shaft",
                              "all")
@@ -443,17 +431,20 @@ class App(tk.Tk):
         self._relabel()
         self.recalculate()
 
-    def set_mode(self, mode):
-        self.mode_var.set("rv" if mode == "rv" else "cycloid")
-        if self.mode_var.get() == "rv":
-            # before= re-inserts the guide ahead of the expanding body, so
-            # it gets its strip of the window instead of zero cavity
-            self.rv_guide.pack(side="bottom", fill="x", before=self.body,
-                               padx=10, pady=(8, 0))
+    def _on_dual_disc_toggle(self):
+        dual = self.dual_disc_var.get()
+        if dual:
+            self._PART_VALUES = ("disc_1", "disc_2", "ring", "carrier",
+                                 "pinplate", "shaft", "all")
+            if self.part_var.get() == "disc":
+                self._set_part("disc_1")
         else:
-            self.rv_guide.pack_forget()
+            self._PART_VALUES = ("disc", "ring", "carrier", "pinplate",
+                                 "shaft", "all")
+            if self.part_var.get() in ("disc_1", "disc_2"):
+                self._set_part("disc")
+        self._rebuild_part_menu()
         self.recalculate()
-        self._remeasure_window()
 
     def set_advanced_roller(self, text):
         self.roller_var.set(text)
@@ -471,17 +462,18 @@ class App(tk.Tk):
             btn.config(bg=(active if is_active else idle)[0],
                        fg=(active if is_active else idle)[1],
                        activebackground=(active if is_active else idle)[0])
-        self.mode_cycloid_rb.config(text=i18n.t("mode_cycloid", self._lang))
-        self.mode_rv_rb.config(text=i18n.t("mode_rv", self._lang))
+        self.dual_disc_cb.config(text=i18n.t("field_dual_disc", self._lang))
         for key, i18n_key in (
                 ("ratio", "field_ratio"), ("dmax", "field_d_max"),
                 ("roller", "field_roller_r"), ("ecc", "field_ecc"),
                 ("rim", "field_rim"), ("zout", "field_z_out"),
                 ("rd", "field_rd"), ("rpin", "field_r_pin"),
                 ("tol", "field_tolerance"), ("nalt", "field_n_alt"),
-                ("torque", "field_torque"), ("reserve", "field_reserve")):
+                ("torque", "field_torque"), ("shaft_hole", "field_shaft_hole"),
+                ("reserve", "field_reserve")):
             getattr(self, key + "_label").config(
                 text=i18n.t(i18n_key, self._lang))
+        self.torque_hint_label.config(text=i18n.t("torque_hint", self._lang))
         self.adv_title.config(text=i18n.t("section_advanced", self._lang))
         self.checks_title.config(text=i18n.t("section_checks", self._lang))
         self.alts_title.config(text=i18n.t("section_alternatives", self._lang))
@@ -502,8 +494,6 @@ class App(tk.Tk):
             lbl.config(text=i18n.t(key, self._lang))
         for name, key in CARD_TITLE_KEYS.items():
             self.card_titles[name].config(text=i18n.t(key, self._lang))
-        self.rv_guide_body.config(
-            text=i18n.t("rv_guide_body", self._lang))
 
     @staticmethod
     def _opt(var):
@@ -525,18 +515,17 @@ class App(tk.Tk):
             reserve_text = self.reserve_var.get().strip()
             reserve = cycloid.parse_number(reserve_text) if reserve_text \
                 else None
-            if self.mode_var.get() == "rv":
-                design = rv.solve_rv(i, d_max, tolerance_pct=tol,
-                                     language=self._lang)
-            else:
-                design = cycloid.solve_single(
-                    i, d_max, Rr=self._opt(self.roller_var),
-                    e=self._opt(self.ecc_var), t_rim=self._opt(self.rim_var),
-                    Z_out=self._opt(self.zout_var), Rd=self._opt(self.rd_var),
-                    r_pin=self._opt(self.rpin_var), tolerance_pct=tol,
-                    n_alt=n_alt, language=self._lang)
-            part_parts = parts.build_parts(design, torque,
-                                           coupling_reserve=reserve)
+            d_shaft_hole = self._opt(self.shaft_hole_var)
+            n_discs = 2 if self.dual_disc_var.get() else 1
+            design = cycloid.solve_single(
+                i, d_max, Rr=self._opt(self.roller_var),
+                e=self._opt(self.ecc_var), t_rim=self._opt(self.rim_var),
+                Z_out=self._opt(self.zout_var), Rd=self._opt(self.rd_var),
+                r_pin=self._opt(self.rpin_var), tolerance_pct=tol,
+                n_alt=n_alt, language=self._lang)
+            part_parts = parts.build_parts(
+                design, torque, coupling_reserve=reserve,
+                n_discs=n_discs, d_shaft_hole=d_shaft_hole)
         except ValueError as exc:
             self.status_label.config(
                 text=i18n.t("error_input", self._lang, detail=str(exc)),
@@ -550,7 +539,6 @@ class App(tk.Tk):
     def _render(self, design):
         self.kin_label.config(text=cycloid.kinematics_line(design, self._lang))
         self._render_checks(design)
-        self._render_front_table(design)
         self._render_alternatives(design)
         self._render_parts(design)
         self._draw_schematic(design)
@@ -610,29 +598,6 @@ class App(tk.Tk):
             sentence.pack(fill="x")
             self._wrap_labels.append(sentence)
 
-    def _render_front_table(self, design):
-        """Front-stage read-out, only for an RV design that found a split."""
-        for child in self.front_table.winfo_children():
-            child.destroy()
-        if design.kind != "rv" or getattr(design, "front", None) is None:
-            return
-        title = tk.Label(self.front_table, bg=theme.COLORS["surface"],
-                         fg=theme.COLORS["primary_strong"], anchor="w",
-                         font=theme.serif(10, "bold"))
-        title.config(text=i18n.t("front_table_title", self._lang))
-        title.pack(fill="x", pady=(10, 2))
-        front = design.front
-        row_lbl = tk.Label(self.front_table, bg=theme.COLORS["surface"],
-                           fg=theme.COLORS["text"], anchor="w",
-                           font=theme.mono(9))
-        row_lbl.config(text=i18n.t(
-            "front_table_row", self._lang,
-            zs=front["Zs"], zpp=front["Zpp"], zr=front["Zr"],
-            m="{:.2f}".format(front["m"]),
-            i1="{:.3f}".format(front["i1_real"]),
-            dext="{:.1f}".format(front["D_ext"])))
-        row_lbl.pack(fill="x")
-
     def _render_alternatives(self, design):
         for child in self.alts_frame.winfo_children():
             child.destroy()
@@ -677,7 +642,9 @@ class App(tk.Tk):
                            pcd=design.R))
         if p["shaft"] is not None:
             s = p["shaft"]
-            rows.append(i18n.t("parts_shaft_line", self._lang,
+            key = ("parts_shaft_dual_line" if s.get("n_discs", 1) == 2
+                   else "parts_shaft_line")
+            rows.append(i18n.t(key, self._lang,
                                d_in=s["d_in"], d_ecc=s["d_ecc"], e=s["offset"],
                                t=s["l_ecc"]))
         else:
@@ -771,42 +738,48 @@ class App(tk.Tk):
                width=1, tag="output")
 
     # ------------------------------------------------------------ exports
-    def _part_torque_reserve(self):
+    def _part_export_opts(self):
         torque_text = self.torque_var.get().strip()
         torque = cycloid.parse_number(torque_text) if torque_text else None
         reserve_text = self.reserve_var.get().strip()
         reserve = cycloid.parse_number(reserve_text) if reserve_text else None
-        return torque, reserve
+        d_shaft_hole = self._opt(self.shaft_hole_var)
+        n_discs = 2 if self.dual_disc_var.get() else 1
+        return torque, reserve, n_discs, d_shaft_hole
+
+    def _all_parts_list(self, n_discs):
+        if n_discs == 2:
+            return (("disco_1", "disc_1"), ("disco_2", "disc_2"),
+                    ("ring", "ring"), ("carrier", "carrier"),
+                    ("pinplate", "pinplate"), ("shaft", "shaft"))
+        return (("disc", "disc"), ("ring", "ring"), ("carrier", "carrier"),
+                ("pinplate", "pinplate"), ("shaft", "shaft"))
 
     def export_dxf(self, path):
         part = self.part_var.get()
-        torque, reserve = self._part_torque_reserve()
+        torque, reserve, n_discs, d_shaft_hole = self._part_export_opts()
         if part == "all":
             base, ext = os.path.splitext(path)
-            for suffix, value in (("disc", "disc"), ("ring", "ring"),
-                                  ("carrier", "carrier"),
-                                  ("pinplate", "pinplate"), ("shaft", "shaft")):
+            for suffix, value in self._all_parts_list(n_discs):
                 dxf.write_dxf(base + "_" + suffix + ext, self._design,
                               part=value, T_in=torque,
-                              coupling_reserve=reserve)
+                              coupling_reserve=reserve, n_discs=n_discs,
+                              d_shaft_hole=d_shaft_hole)
             return
-        if part == "disc":
-            dxf.write_dxf(path, self._design)
-        else:
-            dxf.write_dxf(path, self._design, part=part, T_in=torque,
-                          coupling_reserve=reserve)
+        dxf.write_dxf(path, self._design, part=part, T_in=torque,
+                      coupling_reserve=reserve, n_discs=n_discs,
+                      d_shaft_hole=d_shaft_hole)
 
     def export_fusion(self, path):
         part = self.part_var.get()
-        torque, reserve = self._part_torque_reserve()
+        torque, reserve, n_discs, d_shaft_hole = self._part_export_opts()
         if part == "all":
             base, ext = os.path.splitext(path)
-            for suffix, value in (("disc", "disc"), ("ring", "ring"),
-                                  ("carrier", "carrier"),
-                                  ("pinplate", "pinplate"), ("shaft", "shaft")):
+            for suffix, value in self._all_parts_list(n_discs):
                 text = fusion_export.generate_fusion_script(
                     self._design, part=value, T_in=torque,
-                    coupling_reserve=reserve)
+                    coupling_reserve=reserve, n_discs=n_discs,
+                    d_shaft_hole=d_shaft_hole)
                 with open(base + "_" + suffix + ext, "w",
                           encoding="ascii") as fh:
                     fh.write(text)
@@ -814,19 +787,19 @@ class App(tk.Tk):
         with open(path, "w", encoding="ascii") as fh:
             fh.write(fusion_export.generate_fusion_script(
                 self._design, part=part, T_in=torque,
-                coupling_reserve=reserve))
+                coupling_reserve=reserve, n_discs=n_discs,
+                d_shaft_hole=d_shaft_hole))
 
     def export_inventor(self, path):
         part = self.part_var.get()
-        torque, reserve = self._part_torque_reserve()
+        torque, reserve, n_discs, d_shaft_hole = self._part_export_opts()
         if part == "all":
             base, ext = os.path.splitext(path)
-            for suffix, value in (("disc", "disc"), ("ring", "ring"),
-                                  ("carrier", "carrier"),
-                                  ("pinplate", "pinplate"), ("shaft", "shaft")):
+            for suffix, value in self._all_parts_list(n_discs):
                 text = inventor_export.generate_inventor_snippet(
                     self._design, part=value, T_in=torque,
-                    coupling_reserve=reserve)
+                    coupling_reserve=reserve, n_discs=n_discs,
+                    d_shaft_hole=d_shaft_hole)
                 with open(base + "_" + suffix + ext, "w",
                           encoding="ascii") as fh:
                     fh.write(text)
@@ -834,7 +807,8 @@ class App(tk.Tk):
         with open(path, "w", encoding="ascii") as fh:
             fh.write(inventor_export.generate_inventor_snippet(
                 self._design, part=part, T_in=torque,
-                coupling_reserve=reserve))
+                coupling_reserve=reserve, n_discs=n_discs,
+                d_shaft_hole=d_shaft_hole))
 
     def _ask_dxf(self):
         path = filedialog.asksaveasfilename(

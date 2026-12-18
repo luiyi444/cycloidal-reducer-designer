@@ -55,10 +55,10 @@ class TestDesktop(unittest.TestCase):
         self.app.export_dxf(path)
         self.assertTrue(os.path.exists(path))
 
-    def test_mode_switch_to_rv(self):
-        self.app.set_mode("rv")
-        self.app.recalculate()
-        self.assertEqual(self.app.current_design().kind, "rv")
+    def test_single_stage_cycloid_only(self):
+        self.assertFalse(hasattr(self.app, "mode_rv_rb"))
+        self.assertFalse(hasattr(self.app, "rv_guide"))
+        self.assertEqual(self.app.current_design().kind, "cycloid")
 
     def test_minsize_measured_not_clipped(self):
         width, height = self.app.minsize()
@@ -116,42 +116,14 @@ class TestDesktop(unittest.TestCase):
         self.assertTrue(labels)
         self.assertGreaterEqual(labels[0].cget("wraplength"), 340)
 
-    def test_rv_guide_visible_only_in_rv_mode(self):
-        # montada = en la lista de esclavos pack de la ventana
-        self.assertNotIn(self.app.rv_guide, self.app.pack_slaves())
-        self.app.set_mode("rv")
-        self.assertIn(self.app.rv_guide, self.app.pack_slaves())
-        # la guia vive en la ventana, a lo ancho, bajo las tres tarjetas
-        self.assertEqual(self.app.rv_guide.winfo_parent(), ".")
-        self.app.set_mode("cycloid")
-        self.assertNotIn(self.app.rv_guide, self.app.pack_slaves())
-
-    def test_rv_guide_survives_repeated_toggles_and_language_switch(self):
-        for _ in range(3):
-            self.app.set_mode("rv")
-            self.app.set_mode("cycloid")
-        self.app.set_mode("rv")
-        self.app.set_language("en")
-        guides = [w for w in self.app.winfo_children()
-                  if getattr(w, "_is_rv_guide", False)]
-        self.assertEqual(len(guides), 1)
-        self.assertIn("How the RV mode works",
-                      self.app.card_titles["rvguide"].cget("text"))
-
-    def test_radio_click_shows_and_hides_rv_guide(self):
-        # el unico camino real del usuario: invocar los radio buttons
-        self.app.mode_rv_rb.invoke()
-        self.assertIn(self.app.rv_guide, self.app.pack_slaves())
-        self.assertEqual(self.app.current_design().kind, "rv")
-        self.app.mode_cycloid_rb.invoke()
-        self.assertNotIn(self.app.rv_guide, self.app.pack_slaves())
-        self.assertEqual(self.app.current_design().kind, "cycloid")
-
-    def test_rv_mode_grows_window_minsize(self):
-        height_before = self.app.minsize()[1]
-        self.app.set_mode("rv")
-        self.app.update_idletasks()
-        self.assertGreater(self.app.minsize()[1], height_before)
+    def test_dual_disc_toggle_and_torque_hint(self):
+        self.assertFalse(self.app.dual_disc_var.get())
+        self.assertIn("torque", self.app.torque_hint_label.cget("text").lower())
+        self.app.dual_disc_cb.invoke()
+        self.assertTrue(self.app.dual_disc_var.get())
+        self.assertIn("disc_1", self.app._PART_VALUES)
+        self.assertIn("disc_2", self.app._PART_VALUES)
+        self.assertEqual(self.app.part_var.get(), "disc_1")
 
     def test_app_resolves_fonts_on_startup(self):
         calls = []
@@ -180,16 +152,18 @@ class TestDesktop(unittest.TestCase):
         self.assertEqual(self.app.status_chip.cget("bg"),
                          theme.COLORS["danger"])
 
-    def test_front_table_shows_reference_stage(self):
-        self.app.set_mode("rv")
-        self.app.ratio_entry.delete(0, "end")
-        self.app.ratio_entry.insert(0, "50")
+    def test_dual_disc_all_export_writes_disco_1_and_disco_2(self):
+        tmp = tempfile.mkdtemp()
+        self.app.dual_disc_cb.invoke()
+        self.app.part_var.set("all")
+        self.app.torque_entry.insert(0, "10")
+        self.app.shaft_hole_entry.insert(0, "5")
         self.app.recalculate()
-        text = "\n".join(w.cget("text")
-                         for w in self.app.front_table.winfo_children()
-                         if isinstance(w, tk.Label))
-        self.assertIn("28", text)   # Zs de la referencia i=50
-        self.assertIn("62", text)   # Zr
+        self.app.export_dxf(os.path.join(tmp, "kit.dxf"))
+        written = sorted(os.listdir(tmp))
+        self.assertEqual(written, ["kit_carrier.dxf", "kit_disco_1.dxf",
+                                   "kit_disco_2.dxf", "kit_pinplate.dxf",
+                                   "kit_ring.dxf", "kit_shaft.dxf"])
 
 
 class TestPartsUI(unittest.TestCase):
