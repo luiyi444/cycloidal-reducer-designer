@@ -227,6 +227,10 @@ class TestSolveSingle(unittest.TestCase):
         self.assertEqual((half.Zc, half.Zp, half.Z_out),
                          (full.Zc, full.Zp, full.Z_out))
         self.assertTrue(half.feasible)
+        # theory: the ratio depends only on the roller count, so a pure
+        # geometric scale cannot change the reduction
+        self.assertAlmostEqual(half.i_real, full.i_real, places=9)
+        self.assertAlmostEqual(half.dev_pct, full.dev_pct, places=9)
         # the profile (what every CAD export reads) scales along
         r_full = max(math.hypot(x, y) for x, y in full.profile)
         r_half = max(math.hypot(x, y) for x, y in half.profile)

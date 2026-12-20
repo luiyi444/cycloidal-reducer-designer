@@ -131,6 +131,16 @@ class TestPartDxf(unittest.TestCase):
         pins = [c for c in data["circles"] if c[0] == "RINGPINS"]
         self.assertEqual(len(pins), self.d.Zp)
 
+    def test_ring_geometry_follows_scale(self):
+        scaled = cycloid.solve_single(25.0, 120.0, scale=0.5)
+        path = os.path.join(self.tmp, "ring_scaled.dxf")
+        dxf.write_dxf(path, scaled, part="ring")
+        data = dxf.read_dxf(path)
+        ring_circles = [r for l, _x, _y, r in data["circles"] if l == "RING"]
+        self.assertAlmostEqual(min(ring_circles),
+                               scaled.R + scaled.Rr, places=4)
+        self.assertAlmostEqual(max(ring_circles), 30.0, places=4)
+
     def test_pin_plate_export(self):
         pp = parts.build_parts(self.d, None)["pin_plate"]
         path = os.path.join(self.tmp, "pinplate.dxf")

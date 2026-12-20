@@ -113,6 +113,14 @@ class TestInventorSnippet(unittest.TestCase):
         for call in roller_calls:
             self.assertIn(f"{design.Rr:.6f}", call)
 
+    def test_ring_outer_circle_follows_scale(self):
+        design = cycloid.solve_single(25.0, 120.0, scale=0.5)
+        snippet = inventor_export.generate_inventor_snippet(design,
+                                                            part="ring")
+        calls = [ln for ln in snippet.split("\n") if "AddByCenterRadius" in ln]
+        self.assertIn("{:.6f}".format(design.R + design.Rr), calls[0])
+        self.assertIn("30.000000", calls[1])   # Ø60 ring outside, en mm
+
     def test_disc_2_and_dual_shaft_with_hole_inventor(self):
         design = cycloid.solve_single(25.0, 120.0)
         s1 = inventor_export.generate_inventor_snippet(design, part="disc_1")

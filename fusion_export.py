@@ -110,7 +110,7 @@ def _part_geometry(design, part, T_in, coupling_reserve, n_discs=1,
                             n_discs=n_discs, d_shaft_hole=d_shaft_hole)
     if part == "ring":
         circles = [(0.0, 0.0, design.R + design.Rr),
-                   (0.0, 0.0, design.D_max / 2.0)]
+                   (0.0, 0.0, out["ring"]["outer_r"])]
         for j in range(design.Zp):
             a = 2.0 * math.pi * j / design.Zp
             x = design.R * math.cos(a)

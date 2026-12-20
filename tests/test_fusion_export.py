@@ -109,6 +109,18 @@ class TestFusionScript(unittest.TestCase):
         for r in roller_radii:
             self.assertAlmostEqual(r, design.Rr, places=4)
 
+    def test_ring_outer_circle_follows_scale(self):
+        design = cycloid.solve_single(25.0, 120.0, scale=0.5)
+        script = fusion_export.generate_fusion_script(design, part="ring")
+        compile(script, "ring_scaled.py", "exec")
+        circles_section = script.split("CIRCLES = [")[1].split("]")[0]
+        import re
+        radii = [float(r) for r in
+                 re.findall(r'\([^,]+,\s*[^,]+,\s*([\d.]+)\)',
+                            circles_section)]
+        self.assertAlmostEqual(radii[0], design.R + design.Rr, places=4)
+        self.assertAlmostEqual(radii[1], 30.0, places=4)  # Ø60 ring outside
+
     def test_disc_2_and_dual_shaft_with_hole_fusion(self):
         design = cycloid.solve_single(25.0, 120.0)
         s1 = fusion_export.generate_fusion_script(design, part="disc_1")

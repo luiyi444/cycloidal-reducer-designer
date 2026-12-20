@@ -101,7 +101,7 @@ def _write_disc(path, design, disc=1):
 def _write_part(path, design, part, T_in, coupling_reserve, n_discs=1,
                 d_shaft_hole=None):
     """One transmission part: front view (mm, Y up), side view at the
-    right of it (x from D_max), coupling table as 999 comments."""
+    right of it (x from D_max*scale), coupling table as 999 comments."""
     if part == "shaft":
         p = parts.require_exportable_shaft(
             design, T_in, coupling_reserve, n_discs=n_discs,
@@ -126,7 +126,7 @@ def _write_part(path, design, part, T_in, coupling_reserve, n_discs=1,
 
     if part == "ring":
         _circle(out, "RING", 0.0, 0.0, design.R + design.Rr)
-        _circle(out, "RING", 0.0, 0.0, design.D_max / 2.0)
+        _circle(out, "RING", 0.0, 0.0, p["ring"]["outer_r"])
         for j in range(design.Zp):
             a = 2.0 * math.pi * j / design.Zp
             _circle(out, "RINGPINS", design.R * math.cos(a),
@@ -160,7 +160,7 @@ def _write_part(path, design, part, T_in, coupling_reserve, n_discs=1,
         _circle(out, "SHAFT", 0.0, 0.0, shaft["d_in"] / 2.0)
         if shaft.get("d_hole") is not None:
             _circle(out, "SHAFT", 0.0, 0.0, shaft["d_hole"] / 2.0)
-        x0 = design.D_max
+        x0 = design.D_max * design.scale
         if shaft.get("n_discs", 1) == 2:
             e = shaft["offset"]
             _rect(out, "JOURNAL", x0, e - shaft["d_ecc"] / 2.0,

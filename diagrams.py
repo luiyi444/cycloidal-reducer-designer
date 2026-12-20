@@ -177,7 +177,7 @@ def _draw_disc(v, disc=1):
     d = v.d
 
     def painter():
-        v.circle(0, 0, d.D_max / 2.0, outline="envelope", dash=(4, 3))
+        v.circle(0, 0, d.D_max * d.scale / 2.0, outline="envelope", dash=(4, 3))
         v.circle(0, 0, d.R, outline="pitch", dash=(4, 3))
         for j in range(d.Zp):
             a = 2.0 * math.pi * j / d.Zp
@@ -209,16 +209,16 @@ def _draw_disc(v, disc=1):
                   "stub")
         v.callout(0, d.R, "left", mid - 70, "diagram_disc_refs", "pitch")
 
-    _front_view(v, d.D_max / 2.0, painter, callouts)
+    _front_view(v, d.D_max * d.scale / 2.0, painter, callouts)
 
 
 def _draw_ring(v):
     d = v.d
 
     def painter():
-        v.circle(0, 0, d.D_max / 2.0, fill="ring_fill", outline="stub",
+        v.circle(0, 0, d.D_max * d.scale / 2.0, fill="ring_fill", outline="stub",
                  width=2)
-        v.hatch_ring(d.D_max / 2.0)
+        v.hatch_ring(d.D_max * d.scale / 2.0)
         v.circle(0, 0, d.R + d.Rr, fill="surface")
         for j in range(d.Zp):
             a = 2.0 * math.pi * j / d.Zp
@@ -226,12 +226,12 @@ def _draw_ring(v):
                      fill="stub")
 
     def callouts(mid):
-        v.callout(d.D_max / 2.0 * 0.72, d.D_max / 2.0 * 0.72, "right",
+        v.callout(d.D_max * d.scale / 2.0 * 0.72, d.D_max * d.scale / 2.0 * 0.72, "right",
                   mid - 60, "diagram_ring_annulus", "stub")
         v.callout(d.R, -0.6 * d.Rr, "left", mid + 40, "diagram_ring_pins",
                   "rollers")
 
-    _front_view(v, d.D_max / 2.0, painter, callouts, "diagram_ring_note")
+    _front_view(v, d.D_max * d.scale / 2.0, painter, callouts, "diagram_ring_note")
 
 
 def _draw_carrier(v):
@@ -389,7 +389,7 @@ def _draw_assembly(v, p):
     plate_w = 0.10 * s_span
     pin_gap = 0.06 * s_span                # carrier face to disc face
     prof_r = max(math.hypot(x, y) for x, y in d.profile)
-    r_out = d.D_max / 2.0
+    r_out = d.D_max * d.scale / 2.0
     pp = p["pin_plate"]
     car = p["carrier"]
     ring_x0 = -ring_ext
