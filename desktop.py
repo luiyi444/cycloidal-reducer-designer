@@ -286,8 +286,36 @@ class App(tk.Tk):
         self._field(inner, 17, "shaft_hole")
         self._field(inner, 18, "reserve")
 
+        self.bearings_var = tk.BooleanVar(value=False)
+        self.bearings_cb = tk.Checkbutton(
+            inner, variable=self.bearings_var,
+            command=self._on_bearings_toggle,
+            bg=theme.COLORS["surface"], fg=theme.COLORS["text"],
+            activebackground=theme.COLORS["surface"],
+            selectcolor=FIELD_BG, font=theme.serif(10))
+        self.bearings_cb.grid(row=19, column=0, columnspan=2, sticky="w",
+                              pady=(6, 0))
+        self.bearing_seat_var = tk.StringVar(value="eccentric")
+        self.bearing_display_var = tk.StringVar(
+            value=i18n.t("bearing_seat_eccentric", self._lang))
+        bearing_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
+        bearing_frame.grid(row=20, column=0, columnspan=2,
+                           sticky="we", pady=(0, 3))
+        self.bearing_button = tk.Menubutton(
+            bearing_frame, textvariable=self.bearing_display_var,
+            relief="raised", bd=2, bg=theme.COLORS["primary_soft"],
+            activebackground=theme.COLORS["primary"],
+            fg=theme.COLORS["text"],
+            activeforeground=theme.COLORS["surface"],
+            font=theme.serif(10, "bold"))
+        self._rebuild_bearing_menu()
+        self.bearing_button.pack(fill="x")
+        self._field(inner, 21, "bearing_id")
+        self._field(inner, 22, "bearing_od")
+        self._sync_bearing_states()
+
         export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
-        export_frame.grid(row=19, column=0, columnspan=2,
+        export_frame.grid(row=23, column=0, columnspan=2,
                           sticky="we", pady=(14, 0))
         self._PART_VALUES = ("disc", "ring", "carrier", "pinplate", "shaft",
                              "all")
@@ -337,6 +365,37 @@ class App(tk.Tk):
     def _set_part(self, value):
         self.part_var.set(value)
         self.part_display_var.set(i18n.t("part_" + value, self._lang))
+
+    _BEARING_SEATS = ("eccentric", "output_pins")
+
+    def _rebuild_bearing_menu(self):
+        menu = tk.Menu(self.bearing_button, tearoff=0,
+                       bg=theme.COLORS["surface"],
+                       fg=theme.COLORS["text"],
+                       activebackground=theme.COLORS["primary"],
+                       activeforeground=theme.COLORS["surface"],
+                       font=theme.serif(10))
+        for seat in self._BEARING_SEATS:
+            menu.add_command(
+                label=i18n.t("bearing_seat_" + seat, self._lang),
+                command=lambda s=seat: self._set_bearing_seat(s))
+        self.bearing_button.config(menu=menu)
+
+    def _set_bearing_seat(self, seat):
+        self.bearing_seat_var.set(seat)
+        self.bearing_display_var.set(
+            i18n.t("bearing_seat_" + seat, self._lang))
+        self.recalculate()
+
+    def _sync_bearing_states(self):
+        state = "normal" if self.bearings_var.get() else "disabled"
+        self.bearing_button.config(state=state)
+        self.bearing_id_entry.config(state=state)
+        self.bearing_od_entry.config(state=state)
+
+    def _on_bearings_toggle(self):
+        self._sync_bearing_states()
+        self.recalculate()
 
     # the schematic card hosts the top view and the annotated part
     # diagrams; the legend belongs to the top view only
@@ -514,6 +573,7 @@ class App(tk.Tk):
                        fg=(active if is_active else idle)[1],
                        activebackground=(active if is_active else idle)[0])
         self.dual_disc_cb.config(text=i18n.t("field_dual_disc", self._lang))
+        self.bearings_cb.config(text=i18n.t("field_bearings", self._lang))
         for key, i18n_key in (
                 ("ratio", "field_ratio"), ("dmax", "field_d_max"),
                 ("scale", "field_scale"),
@@ -522,7 +582,9 @@ class App(tk.Tk):
                 ("rd", "field_rd"), ("rpin", "field_r_pin"),
                 ("tol", "field_tolerance"), ("nalt", "field_n_alt"),
                 ("torque", "field_torque"), ("shaft_hole", "field_shaft_hole"),
-                ("reserve", "field_reserve")):
+                ("reserve", "field_reserve"),
+                ("bearing_id", "field_bearing_id"),
+                ("bearing_od", "field_bearing_od")):
             getattr(self, key + "_label").config(
                 text=i18n.t(i18n_key, self._lang))
         self.torque_hint_label.config(text=i18n.t("torque_hint", self._lang))
@@ -533,6 +595,11 @@ class App(tk.Tk):
         self.part_display_var.set(
             i18n.t("part_" + self.part_var.get(), self._lang))
         self._rebuild_part_menu()
+        self.bearing_display_var.set(
+            i18n.t("bearing_seat_" + self.bearing_seat_var.get(),
+                   self._lang))
+        self._rebuild_bearing_menu()
+        self._sync_bearing_states()
         self.diagram_display_var.set(
             i18n.t(self._diagram_key(self.diagram_var.get()), self._lang))
         self._rebuild_diagram_menu()
@@ -589,11 +656,19 @@ class App(tk.Tk):
                 else None
             d_shaft_hole = self._opt(self.shaft_hole_var)
             n_discs = 2 if self.dual_disc_var.get() else 1
+            if self.bearings_var.get():
+                bearing_seat = self.bearing_seat_var.get()
+                bearing_id = self._opt(self.bearing_id_var)
+                bearing_od = self._opt(self.bearing_od_var)
+            else:
+                bearing_seat = bearing_id = bearing_od = None
             design = cycloid.solve_single(
                 i, d_max, scale=scale, Rr=self._opt(self.roller_var),
                 e=self._opt(self.ecc_var), t_rim=self._opt(self.rim_var),
                 Z_out=self._opt(self.zout_var), Rd=self._opt(self.rd_var),
                 r_pin=self._opt(self.rpin_var), tolerance_pct=tol,
+                bearing_seat=bearing_seat, bearing_id=bearing_id,
+                bearing_od=bearing_od,
                 n_alt=n_alt, language=self._lang)
             part_parts = parts.build_parts(
                 design, torque, coupling_reserve=reserve,

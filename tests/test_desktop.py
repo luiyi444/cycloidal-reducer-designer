@@ -61,6 +61,33 @@ class TestDesktop(unittest.TestCase):
                          self.app.winfo_rgb(theme.COLORS["primary"]))
         self.assertIn("bold", str(btn.cget("font")).lower())
 
+    def test_bearings_checkbox_enables_fields(self):
+        self.assertEqual(self.app.bearing_id_entry.cget("state"), "disabled")
+        self.app.bearings_var.set(True)
+        self.app._on_bearings_toggle()
+        self.assertEqual(self.app.bearing_id_entry.cget("state"), "normal")
+        self.assertEqual(self.app.bearing_button.cget("state"), "normal")
+
+    def test_output_bearing_drives_pin_and_hole(self):
+        self.app.bearings_var.set(True)
+        self.app._on_bearings_toggle()   # enables the bearing fields
+        self.app._set_bearing_seat("output_pins")
+        self.app.bearing_id_entry.insert(0, "10")
+        self.app.bearing_od_entry.insert(0, "16")
+        self.app.recalculate()
+        d = self.app.current_design()
+        self.assertEqual(d.bearing_seat, "output_pins")
+        self.assertAlmostEqual(d.r_pin, 5.0, places=9)
+        self.assertAlmostEqual(d.hole_r, 8.0, places=9)
+
+    def test_bearing_inputs_survive_language_switch(self):
+        self.app.bearings_var.set(True)
+        self.app._on_bearings_toggle()
+        self.app.bearing_id_entry.insert(0, "12")
+        self.app.set_language("en")
+        self.assertEqual(self.app.bearing_id_entry.get(), "12")
+        self.assertIn("Bearing", self.app.bearing_id_label.cget("text"))
+
     def test_param_info_opens_window(self):
         # the info button sits at the top of the parameters column
         self.assertLess(int(self.app.info_btn.grid_info()["row"]), 2)
@@ -73,6 +100,7 @@ class TestDesktop(unittest.TestCase):
                      if isinstance(c, tk.Text)]
             self.assertTrue(texts)
             self.assertIn("Escala", texts[0].get("1.0", "end"))
+            self.assertIn("rodamiento", texts[0].get("1.0", "end").lower())
         finally:
             for w in wins:
                 w.destroy()
