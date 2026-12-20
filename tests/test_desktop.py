@@ -44,8 +44,12 @@ class TestDesktop(unittest.TestCase):
         text = self.app.ring_label.cget("text")
         self.assertIn("60.0", text)
         self.assertNotIn("120", text)
+        # the headline number is the allowed envelope diameter at scale
+        self.assertIn("Envolvente", text)
 
     def test_param_info_opens_window(self):
+        # the info button sits at the top of the parameters column
+        self.assertLess(int(self.app.info_btn.grid_info()["row"]), 2)
         self.app._show_param_info()
         wins = [w for w in self.app.winfo_children()
                 if isinstance(w, tk.Toplevel)]

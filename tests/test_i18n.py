@@ -36,6 +36,8 @@ class TestI18n(unittest.TestCase):
             self.assertIn(key, i18n.STRINGS["es"], key)
         for lang in ("en", "es"):
             self.assertIn("0.5", i18n.t("param_info_body", lang))
+        line = i18n.t("ring_diameter_line", "en", env_d=60.0, bore_d=54.0)
+        self.assertIn("60", line)
 
     def test_rv_guide_keys_exist_and_format(self):
         for lang in ("en", "es"):

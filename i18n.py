@@ -21,8 +21,8 @@ STRINGS = {
         "field_tolerance": "Ratio tolerance (%)",
         "field_n_alt": "Alternatives to list",
         "field_scale": "Scale factor (0.5 = half size)",
-        "ring_diameter_line": "Ring: Ø{outer_d:.1f} mm outside "
-                              "(Ø{bore_d:.1f} mm bore)",
+        "ring_diameter_line": "Allowed envelope: Ø{env_d:.1f} mm "
+                              "(ring; Ø{bore_d:.1f} mm bore)",
         "section_params": "Parameters",
         "section_results": "Results",
         "section_checks": "Design checks",
@@ -140,26 +140,42 @@ STRINGS = {
         "field_shaft_hole": "Input shaft hole dia (mm)",
         "field_reserve": "Coupling reserve (mm)",
         "param_info_title": "What each parameter does",
-        "param_info_body": "Ratio i: sets the roller count Zc (disc lobes = Zc + 1). "
-                           "Higher i means a bigger disc for the same torque; scale does not change it.\n"
-                           "D_max: maximum outside diameter allowed; it is the base size of the design.\n"
-                           "Scale: multiplies EVERY dimension (R, e, Rr, rim, pins and bores) by the factor, "
-                           "keeping the ratio: 0.5 = half size, 2 = double. Use it for the compact version "
-                           "instead of redesigning.\n"
-                           "Eccentricity e (advanced): offset of the disc inside the ring. It does NOT shrink "
-                           "the drive: lowering e without lowering R breaks e*Zp > R and the profile comes "
-                           "to a cusp. Shrink with Scale or a smaller D_max, which keep the proportions.\n"
-                           "Roller radius Rr: fixed-ring rollers (blank = automatic). Bigger rollers touch "
-                           "more flanks but may break undercut or overlap.\n"
-                           "Rim t_rim: ring wall thickness outside the rollers.\n"
-                           "Output pins Z_out, Rd, r_pin: how rotation leaves the disc (count, circle radius "
-                           "and pin radius).\n"
-                           "Tolerance and alternatives: how far the real ratio may deviate, and how many "
-                           "alternatives are listed.\n"
-                           "Torque, reserve and shaft hole: size the eccentric shaft and coupling; they do "
-                           "not change the disc.\n"
-                           "Watch very small scales: the fixed 2 mm pin-fit margin does not scale, so the "
-                           "fit check may fail. That is a real manufacturing warning, not a program error.",
+        "param_info_body": "2 cycloid discs: adds a second disc rotated 180/(Zp-1) degrees to balance "
+                           "the eccentric load. It changes the load sharing, not the ratio.\n"
+                           "Requested ratio i: the reduction you ask for (25 = 25 input turns per output "
+                           "turn). It sets the roller count Zc — and it is the one value Scale does NOT "
+                           "change.\n"
+                           "D_max: maximum outside diameter allowed for the whole drive, in mm. It is the "
+                           "base size before scaling.\n"
+                           "Scale: multiplies every size in mm by the factor — discs, rollers, pins, bores "
+                           "and the complete ring. 0.5 = half size, 2 = double. The reduction does not "
+                           "change: it depends only on the roller count.\n"
+                           "Allowed envelope: the label under Scale shows the ring outside diameter at the "
+                           "current scale (the space the drive will occupy) and its bore diameter.\n"
+                           "Roller radius Rr (advanced): radius of the fixed-ring rollers. Blank = "
+                           "automatic. Bigger rollers spread the contact, but can break the undercut check "
+                           "or touch neighbouring rollers.\n"
+                           "Eccentricity e (advanced): how far the disc centre is offset inside the ring. "
+                           "Lowering e does NOT shrink the drive: if e*Zp stops exceeding R, the profile "
+                           "ends in a cusp. Shrink with Scale or a smaller D_max instead.\n"
+                           "Rim t_rim (advanced): ring wall thickness outside the rollers. Blank = "
+                           "automatic from D_max.\n"
+                           "Output pins Z_out, Rd, r_pin (advanced): how rotation leaves the disc — how "
+                           "many pins, on what circle radius, and how thick. Blank = automatic.\n"
+                           "Tolerance (advanced): how far the real ratio may deviate from the requested one "
+                           "before the ratio check fails. It changes only the verdict, not the geometry.\n"
+                           "Alternatives to list: how many neighbouring ratios appear in the Alternatives "
+                           "section. Information only.\n"
+                           "Approx. torque: sizes only the eccentric input shaft and its checks. Without "
+                           "it, no shaft part is generated; everything else still works.\n"
+                           "Input shaft hole: diameter of the centre bore in the input shaft. Blank = no "
+                           "hole.\n"
+                           "Coupling reserve: extra millimetres of shaft length left for your coupling. "
+                           "Shaft part only.\n"
+                           "Very small scales: almost everything scales in proportion, but the fixed 2 mm "
+                           "margin in the output-pin fit check does not — below about 0.3 that check can "
+                           "fail. That is a real manufacturing warning: at that size the pin no longer "
+                           "fits with margin.",
         "check_bore_fit": "Eccentric bearing fits the disc bore",
         "check_journal_covers": "Journal covers the input shaft minimum",
         "check_journal_torsion": "Journal torsion under T_ecc",
@@ -222,8 +238,8 @@ STRINGS = {
         "field_tolerance": "Tolerancia de relación (%)",
         "field_n_alt": "Alternativas a mostrar",
         "field_scale": "Factor de escala (0.5 = mitad)",
-        "ring_diameter_line": "Anillo: Ø{outer_d:.1f} mm exterior "
-                              "(Ø{bore_d:.1f} mm interior)",
+        "ring_diameter_line": "Envolvente permitida: Ø{env_d:.1f} mm "
+                              "(anillo; Ø{bore_d:.1f} mm interior)",
         "section_params": "Parámetros",
         "section_results": "Resultados",
         "section_checks": "Condiciones de diseño",
@@ -349,27 +365,44 @@ STRINGS = {
         "field_shaft_hole": "Diám. eje entrada (orificio) (mm)",
         "field_reserve": "Reserva de acople (mm)",
         "param_info_title": "Para qué sirve cada parámetro",
-        "param_info_body": "Relación i: fija el número de rodillos Zc (lóbulos del disco = Zc + 1). "
-                           "A más i, disco más grande para el mismo torque; la escala no lo cambia.\n"
-                           "D_max: diámetro exterior máximo permitido; es el tamaño base del diseño.\n"
-                           "Escala: multiplica TODAS las medidas (R, e, Rr, pared, pines y taladros) por el "
-                           "factor, sin cambiar la relación: 0.5 = mitad de tamaño, 2 = doble. Úsala para "
-                           "la versión compacta sin rediseñar.\n"
-                           "Excentricidad e (avanzado): desplazamiento del disco dentro del anillo. NO sirve "
-                           "para achicar: bajar e sin bajar R viola e·Zp > R y el perfil sale en punta. "
-                           "Achica con Escala o bajando D_max, que mantienen la proporción.\n"
-                           "Radio de rodillo Rr: rodillos del anillo fijo (vacío = automático). Más grande "
-                           "toca más flancos, pero puede romper undercut o solape.\n"
-                           "Pared t_rim: espesor del anillo por fuera de los rodillos.\n"
-                           "Pines de salida Z_out, Rd, r_pin: cómo sale el giro del disco (número, radio del "
-                           "círculo y radio de los pines).\n"
-                           "Tolerancia y alternativas: cuánto puede desviarse la relación real y cuántas se "
-                           "listan.\n"
-                           "Torque, reserva y orificio de eje: dimensionan el eje excéntrico y el acople; "
-                           "no cambian el disco.\n"
-                           "Ojo con escalas muy pequeñas: el margen fijo de 2 mm del ajuste de pines no "
-                           "escala, así que ese check puede fallar. Es un aviso real de fabricación, "
-                           "no un error del programa.",
+        "param_info_body": "2 discos cicloidales: añade un segundo disco girado 180/(Zp-1) grados para "
+                           "equilibrar la carga excéntrica. Cambia el reparto de fuerza, no la relación.\n"
+                           "Relación pedida i: la reducción que pides (25 = 25 vueltas de entrada por "
+                           "vuelta de salida). Fija el número de rodillos Zc, y es lo único que la Escala "
+                           "NO cambia.\n"
+                           "D_max: diámetro exterior máximo permitido para todo el reductor, en mm. Es el "
+                           "tamaño base antes de escalar.\n"
+                           "Escala: multiplica por el factor todas las medidas en mm —discos, rodillos, "
+                           "pines, taladros y el anillo completo—. 0.5 = la mitad de tamaño, 2 = el doble. "
+                           "La reducción no cambia: depende solo del número de rodillos.\n"
+                           "Envolvente permitida: la etiqueta bajo Escala muestra el diámetro exterior del "
+                           "anillo a la escala actual (el espacio que ocupará el reductor) y su diámetro "
+                           "interior.\n"
+                           "Radio de rodillo Rr (avanzado): radio de los rodillos del anillo fijo. Vacío = "
+                           "automático. Más grande reparte mejor el contacto, pero puede romper el undercut "
+                           "o tocar los rodillos vecinos.\n"
+                           "Excentricidad e (avanzado): cuánto se desplaza el centro del disco dentro del "
+                           "anillo. Bajar e NO achica el reductor: si e·Zp deja de superar a R, el perfil "
+                           "termina en punta. Achica con Escala o bajando D_max.\n"
+                           "Pared t_rim (avanzado): espesor del anillo por fuera de los rodillos. Vacío = "
+                           "automático según D_max.\n"
+                           "Pines de salida Z_out, Rd, r_pin (avanzado): por dónde sale el giro del disco "
+                           "—cuántos pines, a qué radio y qué grosor—. Vacío = automático.\n"
+                           "Tolerancia (avanzado): cuánto puede desviarse la relación real de la pedida "
+                           "antes de que falle el check de relación. Solo cambia el veredicto, no la "
+                           "geometría.\n"
+                           "Alternativas a mostrar: cuántas relaciones vecinas aparecen en la sección de "
+                           "alternativas. Solo informativo.\n"
+                           "Torque aprox.: dimensiona solo el eje excéntrico de entrada y sus checks. Sin "
+                           "torque no se genera la pieza del eje; el resto funciona igual.\n"
+                           "Orificio del eje de entrada: diámetro del taladro central del eje. Vacío = sin "
+                           "taladro.\n"
+                           "Reserva de acople: milímetros extra de longitud de eje para tu acople. Solo "
+                           "afecta a la pieza del eje.\n"
+                           "Escalas muy pequeñas: casi todo escala en proporción, pero el margen fijo de "
+                           "2 mm del ajuste de pines de salida no: por debajo de ~0.3 ese check puede "
+                           "fallar. Es un aviso real de fabricación: a ese tamaño el pin ya no cabe con "
+                           "margen.",
         "check_bore_fit": "El rodamiento excéntrico cabe en el taladro del disco",
         "check_journal_covers": "El muñón cubre el mínimo del fuste de entrada",
         "check_journal_torsion": "Torsión del muñón bajo T_ecc",

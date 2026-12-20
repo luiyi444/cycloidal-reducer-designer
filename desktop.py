@@ -212,13 +212,13 @@ class App(tk.Tk):
         self._field(inner, 2, "ratio").insert(0, "25")
         self._field(inner, 3, "dmax").insert(0, "120")
         self._field(inner, 4, "scale").insert(0, "1.0")
-        # info button next to scale
+        # info button at the top of the column, above every field
         self.info_btn = tk.Button(
             inner, text="i", width=2, height=1,
             bg=theme.COLORS["surface"], fg=theme.COLORS["primary"],
             relief="flat", font=theme.serif(8, "bold"),
             command=self._show_param_info)
-        self.info_btn.grid(row=4, column=2, padx=(4, 0), pady=3, sticky="w")
+        self.info_btn.grid(row=1, column=0, padx=(0, 4), pady=3, sticky="w")
         # live ring size readout: updates with every scale/D_max change
         self.ring_label = tk.Label(
             inner, bg=theme.COLORS["surface"],
@@ -524,7 +524,7 @@ class App(tk.Tk):
         self._param_info_win = win
         win.title(i18n.t("param_info_title", self._lang))
         win.config(bg=theme.COLORS["surface"])
-        text = tk.Text(win, wrap="word", width=74, height=26,
+        text = tk.Text(win, wrap="word", width=74, height=32,
                        bg=theme.COLORS["surface"], fg=theme.COLORS["text"],
                        relief="flat", font=theme.serif(10),
                        insertbackground=theme.COLORS["text"])
@@ -577,7 +577,7 @@ class App(tk.Tk):
         ring = self._parts["ring"]
         self.ring_label.config(text=i18n.t(
             "ring_diameter_line", self._lang,
-            outer_d=2.0 * ring["outer_r"], bore_d=2.0 * ring["inner_r"]))
+            env_d=2.0 * ring["outer_r"], bore_d=2.0 * ring["inner_r"]))
         self._render_checks(design)
         self._render_alternatives(design)
         self._render_parts(design)
