@@ -139,6 +139,11 @@ STRINGS = {
         "torque_hint": "Enter approx. torque to generate the eccentric shaft",
         "field_shaft_hole": "Input shaft hole dia (mm)",
         "field_reserve": "Coupling reserve (mm)",
+        "field_bearings": "Consider bearings",
+        "bearing_seat_eccentric": "Eccentric bearing (shaft-disc)",
+        "bearing_seat_output": "Output pin bushings (disc-carrier)",
+        "field_bearing_id": "Bearing bore Ø ID (mm)",
+        "field_bearing_od": "Bearing outside Ø OD (mm)",
         "param_info_title": "What each parameter does",
         "param_info_body": "2 cycloid discs: adds a second disc rotated 180/(Zp-1) degrees to balance "
                            "the eccentric load. It changes the load sharing, not the ratio.\n"
@@ -172,22 +177,43 @@ STRINGS = {
                            "hole.\n"
                            "Coupling reserve: extra millimetres of shaft length left for your coupling. "
                            "Shaft part only.\n"
+                           "Bearings (optional): unticked, the eccentric journal runs directly in the "
+                           "disc bore with a small running clearance — no bearing wall is needed. Tick "
+                           "'Consider bearings', pick where the bearing goes (eccentric seat between "
+                           "input shaft and disc, or output pins) and enter the bore Ø ID and outside "
+                           "Ø OD of a bearing you actually own. Those diameters are real sizes: Scale "
+                           "does not shrink them. Eccentric: the journal is machined to the ID and the "
+                           "disc bore must swallow the OD. Output pins: the pin takes the ID, the disc "
+                           "hole takes the OD, and the radial play (OD-ID)/2 must cover eccentricity e.\n"
                            "Very small scales: almost everything scales in proportion, but the fixed 2 mm "
                            "margin in the output-pin fit check does not — below about 0.3 that check can "
                            "fail. That is a real manufacturing warning: at that size the pin no longer "
                            "fits with margin.",
-        "check_bore_fit": "Eccentric bearing fits the disc bore",
+        "check_bore_fit": "Journal fits the disc bore",
         "check_journal_covers": "Journal covers the input shaft minimum",
         "check_journal_torsion": "Journal torsion under T_ecc",
         "check_shaft_hole_fit": "Input shaft center hole fits inside stub",
         "guidance_shaft_hole_fit": "Input shaft hole {d_hole:.2f} mm is "
                                    "larger than stub {d_in:.2f} mm: reduce "
                                    "hole diameter or raise torque.",
-        "guidance_bore_fit": "The eccentric journal {d_ecc:.2f} mm plus its "
-                             "bearing does not fit the disc bore "
-                             "{d_bore:.2f} mm: lower the input torque or "
-                             "enlarge the design (bigger r_pin raises the "
-                             "bore).",
+        "guidance_bore_fit": "The eccentric journal Ø{d_ecc:.2f} mm does "
+                             "not fit the disc bore Ø{d_bore:.2f} mm: lower "
+                             "the input torque or enlarge the design (a "
+                             "larger e raises the bore).",
+        "check_bearing_fit": "Bearing OD fits the disc bore",
+        "guidance_bearing_fit": "Bearing OD {d_od:.2f} mm does not fit the "
+                                "disc bore Ø{d_bore:.2f} mm: raise e for a "
+                                "bigger bore or pick a smaller bearing.",
+        "check_bushing_clear": "Output bushing play covers eccentricity",
+        "guidance_bushing_clear": "Bushing radial play {play:.2f} mm is "
+                                  "below eccentricity e = {e:.2f} mm: the "
+                                  "pin cannot orbit inside the bushing — "
+                                  "choose a bearing with a wider OD-ID.",
+        "check_bushing_fit": "Output bushing hole fits the disc",
+        "guidance_bushing_fit": "Bushing hole Ø{d_hole:.2f} mm at Rd "
+                                "{rd:.2f} mm breaks out of the disc "
+                                "(room {room:.2f} mm): pick a smaller OD "
+                                "or a larger design.",
         "guidance_journal_small": "The journal {d_ecc:.2f} mm is smaller "
                                   "than the input shaft minimum "
                                   "{d_in:.2f} mm: lower the input torque.",
@@ -364,6 +390,11 @@ STRINGS = {
         "torque_hint": "Ingresa un torque aprox. para generar el eje excéntrico",
         "field_shaft_hole": "Diám. eje entrada (orificio) (mm)",
         "field_reserve": "Reserva de acople (mm)",
+        "field_bearings": "Considerar rodamientos",
+        "bearing_seat_eccentric": "Rodamiento excéntrico (eje-disco)",
+        "bearing_seat_output": "Casquillos de pines de salida (disco-portador)",
+        "field_bearing_id": "Ø interior del rodamiento ID (mm)",
+        "field_bearing_od": "Ø exterior del rodamiento OD (mm)",
         "param_info_title": "Para qué sirve cada parámetro",
         "param_info_body": "2 discos cicloidales: añade un segundo disco girado 180/(Zp-1) grados para "
                            "equilibrar la carga excéntrica. Cambia el reparto de fuerza, no la relación.\n"
@@ -399,22 +430,46 @@ STRINGS = {
                            "taladro.\n"
                            "Reserva de acople: milímetros extra de longitud de eje para tu acople. Solo "
                            "afecta a la pieza del eje.\n"
+                           "Rodamientos (opcional): sin marcar, el muñón excéntrico gira directo en el "
+                           "taladro del disco con un juego pequeño —no hace falta pared de rodamiento—. "
+                           "Marca «Considerar rodamientos», elige dónde va (asiento excéntrico entre el "
+                           "eje de entrada y el disco, o pines de salida) e ingresa el Ø interior ID y el "
+                           "Ø exterior OD de un rodamiento que tengas. Esos diámetros son medidas "
+                           "reales: la Escala no los reduce. Excéntrico: el muñón se mecaniza al ID y el "
+                           "taladro del disco debe aceptar el OD. Pines de salida: el pin toma el ID, el "
+                           "taladro del disco el OD, y el juego radial (OD-ID)/2 debe cubrir la "
+                           "excentricidad e.\n"
                            "Escalas muy pequeñas: casi todo escala en proporción, pero el margen fijo de "
                            "2 mm del ajuste de pines de salida no: por debajo de ~0.3 ese check puede "
                            "fallar. Es un aviso real de fabricación: a ese tamaño el pin ya no cabe con "
                            "margen.",
-        "check_bore_fit": "El rodamiento excéntrico cabe en el taladro del disco",
+        "check_bore_fit": "El muñón cabe en el taladro del disco",
         "check_journal_covers": "El muñón cubre el mínimo del fuste de entrada",
         "check_journal_torsion": "Torsión del muñón bajo T_ecc",
         "check_shaft_hole_fit": "El orificio del eje de entrada cabe en el fuste",
         "guidance_shaft_hole_fit": "El orificio de {d_hole:.2f} mm supera el "
                                    "fuste de {d_in:.2f} mm: reduce el diámetro "
                                    "o aumenta el torque.",
-        "guidance_bore_fit": "El muñón excéntrico de {d_ecc:.2f} mm más su "
-                             "rodamiento no cabe en el taladro del disco de "
-                             "{d_bore:.2f} mm: baja el par de entrada o "
-                             "agranda el diseño (un r_pin mayor sube el "
-                             "taladro).",
+        "guidance_bore_fit": "El muñón excéntrico de Ø{d_ecc:.2f} mm no "
+                             "cabe en el taladro del disco de "
+                             "Ø{d_bore:.2f} mm: baja el torque o agranda "
+                             "el diseño (una e mayor agranda el taladro).",
+        "check_bearing_fit": "El OD del rodamiento cabe en el taladro del disco",
+        "guidance_bearing_fit": "El OD del rodamiento de {d_od:.2f} mm no "
+                                "cabe en el taladro del disco de "
+                                "Ø{d_bore:.2f} mm: sube e para un taladro "
+                                "mayor o elige un rodamiento más chico.",
+        "check_bushing_clear": "El juego del casquillo de salida cubre la excentricidad",
+        "guidance_bushing_clear": "El juego radial del casquillo de "
+                                  "{play:.2f} mm es menor que la "
+                                  "excentricidad e = {e:.2f} mm: el pin no "
+                                  "puede orbitar dentro del casquillo — "
+                                  "elige un rodamiento con OD-ID mayor.",
+        "check_bushing_fit": "El taladro del casquillo de salida cabe en el disco",
+        "guidance_bushing_fit": "El taladro del casquillo Ø{d_hole:.2f} mm "
+                                "en Rd {rd:.2f} mm rompe el disco "
+                                "(espacio {room:.2f} mm): elige un OD "
+                                "menor o un diseño más grande.",
         "guidance_journal_small": "El muñón de {d_ecc:.2f} mm es menor que "
                                   "el mínimo del fuste de entrada "
                                   "{d_in:.2f} mm: baja el par de entrada.",

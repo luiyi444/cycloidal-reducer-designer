@@ -39,6 +39,23 @@ class TestI18n(unittest.TestCase):
         line = i18n.t("ring_diameter_line", "en", env_d=60.0, bore_d=54.0)
         self.assertIn("60", line)
 
+    def test_bearing_keys_exist_and_format(self):
+        keys = ("field_bearings", "bearing_seat_eccentric",
+                "bearing_seat_output", "field_bearing_id",
+                "field_bearing_od", "check_bearing_fit",
+                "guidance_bearing_fit", "check_bushing_clear",
+                "guidance_bushing_clear", "check_bushing_fit",
+                "guidance_bushing_fit")
+        for key in keys:
+            self.assertIn(key, i18n.STRINGS["en"], key)
+            self.assertIn(key, i18n.STRINGS["es"], key)
+        for lang in ("en", "es"):
+            self.assertIn("24", i18n.t("guidance_bearing_fit", lang,
+                                       d_od=24.0, d_bore=14.42))
+        self.assertIn("rodamiento",
+                      i18n.t("param_info_body", "es").lower())
+        self.assertIn("bearing", i18n.t("param_info_body", "en").lower())
+
     def test_rv_guide_keys_exist_and_format(self):
         for lang in ("en", "es"):
             title = i18n.t("rv_guide_title", lang)
