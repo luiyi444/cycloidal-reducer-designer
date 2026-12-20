@@ -375,7 +375,12 @@ class Design:
 
 
 def auto_size(i, D_max):
-    """Auto-sizing rules for a single stage (Diseño section of the plan)."""
+    """Auto-sizing rules for a single stage (Diseño section of the plan).
+
+    Returns a dict with Zc, Zp, t_rim, Z_out sized for the given ratio
+    and maximum disc diameter. Users can override individual values via
+    the solve_single keyword args.
+    """
     Zc = int(max(6, min(87, round(i))))
     return {
         "Zc": Zc,
@@ -418,14 +423,37 @@ def _size_stage(Zc, D_max, R=None, e=None, Rr=None, t_rim=None,
             "D_ext": 2.0 * (R + Rr + t_rim)}
 
 
-def solve_single(i, D_max, *, R=None, e=None, Rr=None, t_rim=None,
+def _scaled(size, scale):
+    """A sized stage with every linear dimension times scale (1.0: as-is).
+
+    Counts (Zc, Zp, Z_out) stay; hole_r and D_ext are derived, so they
+    are recomputed from the scaled radii instead of scaled directly.
+    """
+    if scale == 1.0:
+        return size
+    out = dict(size)
+    for key in ("R", "e", "Rr", "t_rim", "Rd", "r_pin", "bore_r"):
+        out[key] *= scale
+    out["hole_r"] = out["r_pin"] + out["e"]
+    out["D_ext"] = 2.0 * (out["R"] + out["Rr"] + out["t_rim"])
+    return out
+
+
+def solve_single(i, D_max, scale=1.0, *, R=None, e=None, Rr=None, t_rim=None,
                  Z_out=None, r_pin=None, Rd=None, bore_r=None,
                  tolerance_pct=5.0, n_alt=3, language="es"):
-    """Solve one cycloidal stage: sizes, profile, checks, guidance, alts."""
+    """Solve one cycloidal stage: sizes, profile, checks, guidance, alts.
+
+    scale: multiplies every linear dimension (R, e, Rr, t_rim, Rd,
+    r_pin, bore) by this factor, so 0.5 gives a geometrically similar
+    half-size drive with the same ratio and roller count. Default 1.0.
+    """
     if not (math.isfinite(i) and i > 0.0):
         raise ValueError("i must be a finite number greater than zero")
     if not (math.isfinite(D_max) and D_max > 0.0):
         raise ValueError("D_max must be a finite number greater than zero")
+    if not (math.isfinite(scale) and scale > 0.0):
+        raise ValueError("scale must be a finite number greater than zero")
     if Z_out is not None:
         # the pin count is an integer; a decimal keystroke must round,
         # not crash the parts stage with a float in range()
@@ -437,8 +465,9 @@ def solve_single(i, D_max, *, R=None, e=None, Rr=None, t_rim=None,
             raise ValueError("Z_out must be at least 1")
 
     best = auto_size(i, D_max)["Zc"]
-    size = _size_stage(best, D_max, R=R, e=e, Rr=Rr, t_rim=t_rim,
-                       Z_out=Z_out, r_pin=r_pin, Rd=Rd, bore_r=bore_r)
+    size = _scaled(_size_stage(best, D_max, R=R, e=e, Rr=Rr, t_rim=t_rim,
+                                Z_out=Z_out, r_pin=r_pin, Rd=Rd,
+                                bore_r=bore_r), scale)
     checks = check_design(size["Zc"], size["Zp"], size["R"], size["e"],
                           size["Rr"], size["t_rim"], D_max, i,
                           tolerance_pct, size["Z_out"], size["Rd"],
@@ -469,7 +498,7 @@ def solve_single(i, D_max, *, R=None, e=None, Rr=None, t_rim=None,
     for Zc in range(best - 3, best + 4):
         if Zc < 6 or Zc > 87 or Zc == best:
             continue
-        alt = _size_stage(Zc, D_max)
+        alt = _scaled(_size_stage(Zc, D_max), scale)
         alt_checks = check_design(alt["Zc"], alt["Zp"], alt["R"], alt["e"],
                                   alt["Rr"], alt["t_rim"], D_max, i,
                                   tolerance_pct, alt["Z_out"], alt["Rd"],

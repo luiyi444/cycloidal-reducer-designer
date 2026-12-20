@@ -216,6 +216,35 @@ class TestSolveSingle(unittest.TestCase):
         with self.assertRaises(ValueError):
             cycloid.solve_single(25.0, -5.0)
 
+    def test_scale_halves_every_linear_dimension(self):
+        full = cycloid.solve_single(25.0, 120.0)
+        half = cycloid.solve_single(25.0, 120.0, scale=0.5)
+        for key in ("R", "e", "Rr", "t_rim", "Rd", "r_pin", "hole_r",
+                    "bore_r", "D_ext"):
+            self.assertAlmostEqual(getattr(half, key),
+                                   0.5 * getattr(full, key), places=9,
+                                   msg=key)
+        self.assertEqual((half.Zc, half.Zp, half.Z_out),
+                         (full.Zc, full.Zp, full.Z_out))
+        self.assertTrue(half.feasible)
+        # the profile (what every CAD export reads) scales along
+        r_full = max(math.hypot(x, y) for x, y in full.profile)
+        r_half = max(math.hypot(x, y) for x, y in half.profile)
+        self.assertAlmostEqual(r_half, 0.5 * r_full, places=6)
+
+    def test_scale_validation_and_tiny_scale_guidance(self):
+        for bad in (0.0, -1.0, float("inf"), float("nan")):
+            with self.assertRaises(ValueError):
+                cycloid.solve_single(25.0, 120.0, scale=bad)
+        # tiny scales keep every ratio, but the fixed 2 mm fit margin
+        # does not scale: output_fit must flag it, with guidance
+        tiny = cycloid.solve_single(25.0, 120.0, scale=0.25)
+        self.assertFalse(tiny.feasible)
+        failed = {c.key for c in tiny.checks if not c.passed}
+        self.assertIn("output_fit", failed)
+        self.assertTrue(any(g["key"] == "guidance_output_fit"
+                            for g in tiny.guidance))
+
     def test_kinematics_line_states_roles(self):
         d = cycloid.solve_single(25.0, 120.0)
         line = cycloid.kinematics_line(d, "es")
