@@ -29,6 +29,13 @@ class TestI18n(unittest.TestCase):
         for key in ("app_title", "field_ratio", "legend_fixed", "error_input"):
             self.assertIn(key, i18n.STRINGS["en"])
 
+    def test_scale_and_param_info_keys(self):
+        for key in ("field_scale", "param_info_title", "param_info_body"):
+            self.assertIn(key, i18n.STRINGS["en"], key)
+            self.assertIn(key, i18n.STRINGS["es"], key)
+        for lang in ("en", "es"):
+            self.assertIn("0.5", i18n.t("param_info_body", lang))
+
     def test_rv_guide_keys_exist_and_format(self):
         for lang in ("en", "es"):
             title = i18n.t("rv_guide_title", lang)
