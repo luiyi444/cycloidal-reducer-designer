@@ -17,6 +17,7 @@ import cycloid
 SHAFT_TAU_ALLOW = 40.0
 
 _C_BEAR_MIN = 1.5      # minimum radial wall of the eccentric bearing (mm)
+_DIRECT_FIT_DIAMETRAL = 0.2   # running clearance of a direct journal seat (mm, on diameter)
 _L_COUPLE_MIN = 10.0   # minimum reserved coupling length (mm)
 _L_ECC_MIN = 1.0       # minimum journal length override (mm)
 
@@ -51,11 +52,21 @@ def shaft_sizes(design, T_in, c_bear=None, l_ecc=None, coupling_reserve=None,
     d_in = _shaft_diameter(T_ecc)
     if not math.isfinite(d_in) or d_in <= 0.0:
         raise ValueError("input torque is too large to size a shaft")
-    c = max(0.2 * design.bore_r, _C_BEAR_MIN) if c_bear is None \
-        else max(float(c_bear), _C_BEAR_MIN)
-    # Largest journal that still leaves the bearing wall inside the disc
-    # bore; grown to the torsion minimum when the torque demands more.
-    d_ecc = max(2.0 * design.bore_r - 2.0 * c, d_in)
+    # Seat modes: a real eccentric bearing (journal machined to its ID),
+    # a direct journal in the bore with running clearance, or the legacy
+    # explicit c_bear wall. Grown to the torsion minimum when demanded.
+    if getattr(design, "bearing_seat", None) == "eccentric":
+        d_ecc = float(design.bearing_id)
+        c = (float(design.bearing_od) - d_ecc) / 2.0
+        bore_limit = 2.0 * design.bore_r
+    elif c_bear is not None:
+        c = max(float(c_bear), _C_BEAR_MIN)
+        d_ecc = max(2.0 * design.bore_r - 2.0 * c, d_in)
+        bore_limit = 2.0 * design.bore_r - 2.0 * c
+    else:
+        d_ecc = max(2.0 * design.bore_r - _DIRECT_FIT_DIAMETRAL, d_in)
+        c = max(design.bore_r - d_ecc / 2.0, 0.0)
+        bore_limit = 2.0 * design.bore_r - _DIRECT_FIT_DIAMETRAL
     if l_ecc is None:
         length = d_ecc
     else:
@@ -68,6 +79,7 @@ def shaft_sizes(design, T_in, c_bear=None, l_ecc=None, coupling_reserve=None,
     if n_discs == 2:
         journals.append((-design.e, 0.0, d_ecc / 2.0))
     return {"T_ecc": T_ecc, "d_in": d_in, "d_ecc": d_ecc, "c_bear": c,
+            "bore_limit": bore_limit,
             "l_ecc": length, "l_couple": l_couple, "offset": design.e,
             "n_discs": n_discs, "journals": journals, "d_hole": d_hole}
 
@@ -118,9 +130,11 @@ def _coupling_table(design, shaft):
     """(key, values) rows the UI and every export attach to each part."""
     rows = [("coupling_bore", {"d": 2.0 * design.bore_r, "r": design.bore_r})]
     if shaft is not None:
-        rows.append(("coupling_bearing",
-                     {"idd": shaft["d_ecc"], "od": shaft["d_ecc"] + 2.0 * shaft["c_bear"],
-                      "w": shaft["l_ecc"]}))
+        if getattr(design, "bearing_seat", None) == "eccentric":
+            rows.append(("coupling_bearing",
+                         {"idd": float(design.bearing_id),
+                          "od": float(design.bearing_od),
+                          "w": shaft["l_ecc"]}))
         if shaft.get("n_discs", 1) == 2:
             rows.append(("coupling_journal_dual",
                          {"d": shaft["d_ecc"], "e": shaft["offset"]}))
@@ -139,23 +153,51 @@ def _coupling_table(design, shaft):
     return rows
 
 
+def _bushing_checks(design):
+    """Output-pin bushing checks (only with an output_pins bearing).
+
+    The pin orbits inside the disc hole by e, so the bushing radial
+    play must cover e or the pin jams; the hole must also fit the disc.
+    """
+    if getattr(design, "bearing_seat", None) != "output_pins":
+        return []
+    play = design.hole_r - design.r_pin
+    room = design.R - design.e - design.Rr - 2.0
+    return [
+        cycloid.CheckResult(
+            "bushing_clear", play >= design.e - 1e-9,
+            {"play": play, "e": design.e}),
+        cycloid.CheckResult(
+            "bushing_fit",
+            design.Rd + design.hole_r <= room + 1e-9,
+            {"d_hole": 2.0 * design.hole_r, "rd": design.Rd,
+             "room": room}),
+    ]
+
+
 def _shaft_checks(design, shaft):
     T_nmm = shaft["T_ecc"] * 1000.0
     tau = 16.0 * T_nmm / (math.pi * shaft["d_ecc"] ** 3)
-    checks = [
-        cycloid.CheckResult(
+    checks = []
+    if getattr(design, "bearing_seat", None) == "eccentric":
+        checks.append(cycloid.CheckResult(
+            "bearing_fit",
+            float(design.bearing_od) <= 2.0 * design.bore_r + 1e-9,
+            {"d_od": float(design.bearing_od),
+             "d_bore": 2.0 * design.bore_r}))
+    else:
+        checks.append(cycloid.CheckResult(
             "bore_fit",
-            shaft["d_ecc"] + 2.0 * shaft["c_bear"] <= 2.0 * design.bore_r + 1e-9,
+            shaft["d_ecc"] <= shaft["bore_limit"] + 1e-9,
             {"d_ecc": shaft["d_ecc"], "d_bore": 2.0 * design.bore_r,
-             "c_bear": shaft["c_bear"]}),
-        cycloid.CheckResult(
-            "journal_covers",
-            shaft["d_ecc"] >= shaft["d_in"] - 1e-9,
-            {"d_ecc": shaft["d_ecc"], "d_in": shaft["d_in"]}),
-        cycloid.CheckResult(
-            "journal_torsion", tau <= SHAFT_TAU_ALLOW + 1e-9,
-            {"tau": tau, "tau_allow": SHAFT_TAU_ALLOW}),
-    ]
+             "c_bear": shaft["c_bear"]}))
+    checks.append(cycloid.CheckResult(
+        "journal_covers",
+        shaft["d_ecc"] >= shaft["d_in"] - 1e-9,
+        {"d_ecc": shaft["d_ecc"], "d_in": shaft["d_in"]}))
+    checks.append(cycloid.CheckResult(
+        "journal_torsion", tau <= SHAFT_TAU_ALLOW + 1e-9,
+        {"tau": tau, "tau_allow": SHAFT_TAU_ALLOW}))
     if shaft.get("d_hole") is not None:
         checks.append(cycloid.CheckResult(
             "shaft_hole_fit",
@@ -165,6 +207,16 @@ def _shaft_checks(design, shaft):
 
 
 _GUIDANCE_KEY = {
+    "bearing_fit": ("guidance_bearing_fit",
+                    lambda c, s: {"d_od": c.values["d_od"],
+                                  "d_bore": c.values["d_bore"]}),
+    "bushing_clear": ("guidance_bushing_clear",
+                      lambda c, s: {"play": c.values["play"],
+                                    "e": c.values["e"]}),
+    "bushing_fit": ("guidance_bushing_fit",
+                    lambda c, s: {"d_hole": c.values["d_hole"],
+                                  "rd": c.values["rd"],
+                                  "room": c.values["room"]}),
     "bore_fit": ("guidance_bore_fit",
                  lambda c, s: {"d_bore": c.values["d_bore"],
                                "d_ecc": c.values["d_ecc"]}),
@@ -231,6 +283,12 @@ def build_parts(design, T_in=None, coupling_reserve=None, c_bear=None,
             if not check.passed and check.key in _GUIDANCE_KEY:
                 key, values = _GUIDANCE_KEY[check.key]
                 guidance.append((key, values(check, shaft)))
+    extra = _bushing_checks(design)
+    checks = checks + extra
+    for check in extra:
+        if not check.passed and check.key in _GUIDANCE_KEY:
+            key, values = _GUIDANCE_KEY[check.key]
+            guidance.append((key, values(check, shaft)))
     return {"shaft": shaft, "carrier": _carrier(design), "ring": _ring(design),
             "pin_plate": _pin_plate(design),
             "checks": checks, "coupling": _coupling_table(design, shaft),

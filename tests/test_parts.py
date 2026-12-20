@@ -25,7 +25,10 @@ class TestParts(unittest.TestCase):
         c_bear = max(0.2 * self.d.bore_r, 1.5)
         # con par pequeno el muñon manda el ajuste al taladro del disco
         small = parts.shaft_sizes(self.d, 1.0)
-        self.assertAlmostEqual(small["d_ecc"], 2 * self.d.bore_r - 2 * c_bear,
+        # direct seat by default (no bearing assumed): journal grows to
+        # the bore minus the small running clearance
+        self.assertAlmostEqual(small["d_ecc"],
+                               2 * self.d.bore_r - parts._DIRECT_FIT_DIAMETRAL,
                                places=6)
         self.assertEqual(small["offset"], self.d.e)
         self.assertAlmostEqual(small["l_ecc"], small["d_ecc"], places=6)
@@ -76,6 +79,49 @@ class TestParts(unittest.TestCase):
         failed = [c.key for c in p["checks"] if not c.passed]
         self.assertIn("bore_fit", failed)
         self.assertIn("guidance_bore_fit", [k for k, _ in p["guidance"]])
+
+    def test_direct_seat_needs_no_bearing_wall(self):
+        # regression: the old bearing-wall rule failed this case with
+        # "the bearing does not fit"; a direct journal just needs clearance
+        d = cycloid.solve_single(25.0, 120.0, bore_r=6.0)
+        p = parts.build_parts(d, 10.0)
+        self.assertAlmostEqual(p["shaft"]["d_ecc"], 11.8, places=6)
+        self.assertNotIn("coupling_bearing",
+                         [k for k, _v in p["coupling"]])
+        failed = [c.key for c in p["checks"] if not c.passed]
+        self.assertEqual(failed, [])
+
+    def test_eccentric_bearing_sizes_journal_to_id(self):
+        d = cycloid.solve_single(25.0, 120.0, bore_r=13.0,
+                                 bearing_seat="eccentric",
+                                 bearing_id=12.0, bearing_od=24.0)
+        p = parts.build_parts(d, 10.0)
+        self.assertAlmostEqual(p["shaft"]["d_ecc"], 12.0, places=9)
+        row = dict(p["coupling"])["coupling_bearing"]
+        self.assertEqual((row["idd"], row["od"]), (12.0, 24.0))
+        keys = [c.key for c in p["checks"]]
+        self.assertIn("bearing_fit", keys)
+        self.assertNotIn("bore_fit", keys)
+
+    def test_eccentric_bearing_too_big_for_bore(self):
+        d = cycloid.solve_single(25.0, 120.0, bearing_seat="eccentric",
+                                 bearing_id=12.0, bearing_od=24.0)
+        p = parts.build_parts(d, 10.0)
+        failed = [c.key for c in p["checks"] if not c.passed]
+        self.assertIn("bearing_fit", failed)
+        self.assertIn("guidance_bearing_fit",
+                      [k for k, _v in p["guidance"]])
+
+    def test_output_bushing_clearance_covers_eccentricity(self):
+        ok = cycloid.solve_single(25.0, 120.0, bearing_seat="output_pins",
+                                  bearing_id=10.0, bearing_od=16.0)
+        keys = [c.key for c in parts.build_parts(ok, None)["checks"]]
+        self.assertIn("bushing_clear", keys)
+        tight = cycloid.solve_single(25.0, 120.0, bearing_seat="output_pins",
+                                     bearing_id=10.0, bearing_od=14.0)
+        p = parts.build_parts(tight, None)
+        failed = [c.key for c in p["checks"] if not c.passed]
+        self.assertIn("bushing_clear", failed)   # play 2.0 < e 2.404
 
     def test_output_pins_do_not_move_the_bearing_bore(self):
         # literatura RV: el radio del agujero de salida es r_pin + e, y el
