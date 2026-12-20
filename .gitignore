@@ -6,6 +6,7 @@ docs/superpowers/
 
 # Espacio de trabajo de ejecución de planes (scratch git-ignored)
 .superpowers/
+.atl/
 
 # Material de referencia con derechos de autor
 docs/references/*.pdf
