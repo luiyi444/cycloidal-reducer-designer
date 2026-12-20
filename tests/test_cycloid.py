@@ -249,6 +249,41 @@ class TestSolveSingle(unittest.TestCase):
         self.assertTrue(any(g["key"] == "guidance_output_fit"
                             for g in tiny.guidance))
 
+    def test_bearing_spec_validation(self):
+        for kwargs in ({"bearing_seat": "input"},
+                       {"bearing_seat": "eccentric"},
+                       {"bearing_seat": "eccentric", "bearing_id": 20.0,
+                        "bearing_od": 20.0},
+                       {"bearing_seat": "eccentric", "bearing_id": -1.0,
+                        "bearing_od": 20.0},
+                       {"bearing_id": 10.0, "bearing_od": 16.0}):
+            with self.assertRaises(ValueError):
+                cycloid.solve_single(25.0, 120.0, **kwargs)
+
+    def test_output_pin_bearing_sizes_pins_and_holes(self):
+        d = cycloid.solve_single(25.0, 120.0, bearing_seat="output_pins",
+                                 bearing_id=10.0, bearing_od=16.0)
+        self.assertAlmostEqual(d.r_pin, 5.0, places=9)
+        self.assertAlmostEqual(d.hole_r, 8.0, places=9)
+        self.assertEqual(d.bearing_seat, "output_pins")
+        # real bearing sizes are never scaled; explicit r_pin still wins
+        small = cycloid.solve_single(25.0, 120.0, scale=0.5,
+                                     bearing_seat="output_pins",
+                                     bearing_id=10.0, bearing_od=16.0)
+        self.assertAlmostEqual(small.r_pin, 5.0, places=9)
+        self.assertAlmostEqual(small.hole_r, 8.0, places=9)
+        over = cycloid.solve_single(25.0, 120.0, r_pin=3.0,
+                                    bearing_seat="output_pins",
+                                    bearing_id=10.0, bearing_od=16.0)
+        self.assertAlmostEqual(over.r_pin, 3.0, places=9)
+
+    def test_eccentric_bearing_keeps_cycloid_dims(self):
+        plain = cycloid.solve_single(25.0, 120.0)
+        d = cycloid.solve_single(25.0, 120.0, bearing_seat="eccentric",
+                                 bearing_id=12.0, bearing_od=24.0)
+        self.assertAlmostEqual(d.bore_r, plain.bore_r, places=9)
+        self.assertEqual((d.bearing_id, d.bearing_od), (12.0, 24.0))
+
     def test_kinematics_line_states_roles(self):
         d = cycloid.solve_single(25.0, 120.0)
         line = cycloid.kinematics_line(d, "es")

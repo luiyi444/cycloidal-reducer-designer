@@ -373,6 +373,9 @@ class Design:
     alternatives: list
     front: object = None
     scale: float = 1.0
+    bearing_seat: object = None
+    bearing_id: object = None
+    bearing_od: object = None
 
 
 def auto_size(i, D_max):
@@ -392,7 +395,7 @@ def auto_size(i, D_max):
 
 
 def _size_stage(Zc, D_max, R=None, e=None, Rr=None, t_rim=None,
-                Z_out=None, r_pin=None, Rd=None, bore_r=None):
+                Z_out=None, r_pin=None, Rd=None, bore_r=None, hole_r=None):
     """Diameters for a disc with Zc lobes inside D_max; None takes the rule.
 
     Rr follows the (possibly overridden) R so a manual envelope change keeps
@@ -418,8 +421,9 @@ def _size_stage(Zc, D_max, R=None, e=None, Rr=None, t_rim=None,
         # hole_r below is only the OUTPUT hole radius (pin + e, the RV
         # clearance rule) and must stay independent of this bore.
         bore_r = max(3.0 * e, 2.0)
+    hole_r = (r_pin + e) if hole_r is None else hole_r
     return {"Zc": Zc, "Zp": Zp, "R": R, "e": e, "Rr": Rr, "t_rim": t_rim,
-            "Z_out": Z_out, "Rd": Rd, "r_pin": r_pin, "hole_r": r_pin + e,
+            "Z_out": Z_out, "Rd": Rd, "r_pin": r_pin, "hole_r": hole_r,
             "bore_r": bore_r,
             "D_ext": 2.0 * (R + Rr + t_rim)}
 
@@ -441,13 +445,19 @@ def _scaled(size, scale):
 
 
 def solve_single(i, D_max, scale=1.0, *, R=None, e=None, Rr=None, t_rim=None,
-                 Z_out=None, r_pin=None, Rd=None, bore_r=None,
+                 Z_out=None, r_pin=None, Rd=None, bore_r=None, hole_r=None,
+                 bearing_seat=None, bearing_id=None, bearing_od=None,
                  tolerance_pct=5.0, n_alt=3, language="es"):
     """Solve one cycloidal stage: sizes, profile, checks, guidance, alts.
 
     scale: multiplies every linear dimension (R, e, Rr, t_rim, Rd,
     r_pin, bore) by this factor, so 0.5 gives a geometrically similar
     half-size drive with the same ratio and roller count. Default 1.0.
+
+    bearing_seat/bearing_id/bearing_od: optional real bearing the user
+    owns ("eccentric" between shaft and disc, "output_pins" bushings
+    in the disc holes), diameters in mm. Bearing sizes are absolute:
+    scale never shrinks them.
     """
     if not (math.isfinite(i) and i > 0.0):
         raise ValueError("i must be a finite number greater than zero")
@@ -455,6 +465,22 @@ def solve_single(i, D_max, scale=1.0, *, R=None, e=None, Rr=None, t_rim=None,
         raise ValueError("D_max must be a finite number greater than zero")
     if not (math.isfinite(scale) and scale > 0.0):
         raise ValueError("scale must be a finite number greater than zero")
+    if bearing_seat not in (None, "eccentric", "output_pins"):
+        raise ValueError("bearing_seat must be 'eccentric', "
+                         "'output_pins' or None")
+    if bearing_seat is None:
+        if bearing_id is not None or bearing_od is not None:
+            raise ValueError("bearing diameters need a bearing_seat")
+    else:
+        if bearing_id is None or bearing_od is None:
+            raise ValueError("bearing_seat needs bearing_id and bearing_od")
+        bearing_id = float(bearing_id)
+        bearing_od = float(bearing_od)
+        if not (math.isfinite(bearing_id) and bearing_id > 0.0
+                and math.isfinite(bearing_od) and bearing_od > 0.0):
+            raise ValueError("bearing diameters must be finite and > 0")
+        if bearing_od <= bearing_id:
+            raise ValueError("bearing_od must exceed bearing_id")
     if Z_out is not None:
         # the pin count is an integer; a decimal keystroke must round,
         # not crash the parts stage with a float in range()
@@ -468,7 +494,15 @@ def solve_single(i, D_max, scale=1.0, *, R=None, e=None, Rr=None, t_rim=None,
     best = auto_size(i, D_max)["Zc"]
     size = _scaled(_size_stage(best, D_max, R=R, e=e, Rr=Rr, t_rim=t_rim,
                                 Z_out=Z_out, r_pin=r_pin, Rd=Rd,
-                                bore_r=bore_r), scale)
+                                bore_r=bore_r, hole_r=hole_r), scale)
+    # absolute sizes (explicit hole / real bearing) land after scaling
+    if hole_r is not None:
+        size["hole_r"] = float(hole_r)
+    if bearing_seat == "output_pins":
+        if r_pin is None:
+            size["r_pin"] = bearing_id / 2.0
+        if hole_r is None:
+            size["hole_r"] = bearing_od / 2.0
     checks = check_design(size["Zc"], size["Zp"], size["R"], size["e"],
                           size["Rr"], size["t_rim"], D_max, i,
                           tolerance_pct, size["Z_out"], size["Rd"],
@@ -480,7 +514,8 @@ def solve_single(i, D_max, scale=1.0, *, R=None, e=None, Rr=None, t_rim=None,
     design = Design(
         kind="cycloid", i=i, D_max=D_max, profile=None, checks=checks,
         feasible=all(c.passed for c in checks), guidance=guidance,
-        alternatives=None, scale=scale, **size,
+        alternatives=None, scale=scale, bearing_seat=bearing_seat,
+        bearing_id=bearing_id, bearing_od=bearing_od, **size,
         i_real=float(size["Zc"]),
         dev_pct=abs(size["Zc"] - i) / i * 100.0,
     )
