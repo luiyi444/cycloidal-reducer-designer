@@ -179,10 +179,10 @@ class App(tk.Tk):
 
         params_outer, params_inner = self._window_card(
             body, "params", "section_params")
-        params_outer.grid(row=0, column=0, sticky="nsw",
+        params_outer.grid(row=0, column=0, sticky="nsew",
                           padx=(10, 4), pady=10)
         self.params_inner = params_inner
-        self._build_params(params_inner)
+        self._build_params(self._wrap_scrollable(params_inner))
 
         schema_outer, schema_inner = self._window_card(
             body, "schematic", "section_schematic")
@@ -196,6 +196,38 @@ class App(tk.Tk):
         self.results_inner = results_inner
         self._build_results(results_inner)
         results_inner.bind("<Configure>", self._on_results_resize)
+
+    def _wrap_scrollable(self, parent):
+        """Canvas+scrollbar viewport over a stretched inner frame.
+
+        The parameters column holds more fields than a short window
+        shows; the canvas scrolls (bar or mouse wheel over it) instead
+        of clipping the export buttons at the bottom.
+        """
+        canvas = tk.Canvas(parent, bg=theme.COLORS["surface"],
+                           highlightthickness=0)
+        scroll = tk.Scrollbar(parent, orient="vertical",
+                              command=canvas.yview)
+        canvas.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        self.params_canvas = canvas
+        self.params_scrollbar = scroll
+        inner = tk.Frame(canvas, bg=theme.COLORS["surface"])
+        win = canvas.create_window((0, 0), window=inner, anchor="nw")
+        inner.bind("<Configure>", lambda _e: canvas.configure(
+            scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfig(
+            win, width=e.width))
+
+        def _wheel(event):
+            canvas.yview_scroll(int(-event.delta / 120), "units")
+
+        canvas.bind("<Enter>",
+                    lambda _e: canvas.bind_all("<MouseWheel>", _wheel))
+        canvas.bind("<Leave>",
+                    lambda _e: canvas.unbind_all("<MouseWheel>"))
+        return inner
 
     def _build_params(self, inner):
         inner.columnconfigure(1, weight=1)
@@ -212,11 +244,15 @@ class App(tk.Tk):
         self._field(inner, 2, "ratio").insert(0, "25")
         self._field(inner, 3, "dmax").insert(0, "120")
         self._field(inner, 4, "scale").insert(0, "1.0")
-        # info button at the top of the column, above every field
+        # info button at the top of the column, above every field;
+        # filled primary chip so it stands out at a glance
         self.info_btn = tk.Button(
-            inner, text="i", width=2, height=1,
-            bg=theme.COLORS["surface"], fg=theme.COLORS["primary"],
-            relief="flat", font=theme.serif(8, "bold"),
+            inner, text="i", width=3, height=1,
+            bg=theme.COLORS["primary"], fg=theme.COLORS["surface"],
+            activebackground=theme.COLORS["primary"],
+            activeforeground=theme.COLORS["surface"],
+            relief="raised", bd=2, cursor="hand2",
+            font=theme.serif(10, "bold"),
             command=self._show_param_info)
         self.info_btn.grid(row=1, column=0, padx=(0, 4), pady=3, sticky="w")
         # live ring size readout: updates with every scale/D_max change

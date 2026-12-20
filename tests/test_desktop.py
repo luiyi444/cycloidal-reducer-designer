@@ -47,6 +47,20 @@ class TestDesktop(unittest.TestCase):
         # the headline number is the allowed envelope diameter at scale
         self.assertIn("Envolvente", text)
 
+    def test_params_column_scrolls(self):
+        self.app.update_idletasks()
+        region = self.app.params_canvas.cget("scrollregion")
+        _x0, _y0, _x1, y1 = (int(float(v)) for v in region.split())
+        self.assertGreater(y1, 0)
+        self.assertTrue(self.app.params_scrollbar.winfo_exists())
+
+    def test_info_button_stands_out(self):
+        btn = self.app.info_btn
+        self.assertEqual(btn.cget("relief"), "raised")
+        self.assertEqual(self.app.winfo_rgb(btn.cget("background")),
+                         self.app.winfo_rgb(theme.COLORS["primary"]))
+        self.assertIn("bold", str(btn.cget("font")).lower())
+
     def test_param_info_opens_window(self):
         # the info button sits at the top of the parameters column
         self.assertLess(int(self.app.info_btn.grid_info()["row"]), 2)
