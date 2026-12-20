@@ -36,6 +36,15 @@ class TestDesktop(unittest.TestCase):
         self.assertEqual(self.app.scale_entry.get(), "0.5")
         self.assertIn("Scale", self.app.scale_label.cget("text"))
 
+    def test_ring_diameter_label_follows_scale(self):
+        self.assertIn("120", self.app.ring_label.cget("text"))
+        self.app.scale_entry.delete(0, "end")
+        self.app.scale_entry.insert(0, "0.5")
+        self.app.recalculate()
+        text = self.app.ring_label.cget("text")
+        self.assertIn("60.0", text)
+        self.assertNotIn("120", text)
+
     def test_param_info_opens_window(self):
         self.app._show_param_info()
         wins = [w for w in self.app.winfo_children()

@@ -219,32 +219,39 @@ class App(tk.Tk):
             relief="flat", font=theme.serif(8, "bold"),
             command=self._show_param_info)
         self.info_btn.grid(row=4, column=2, padx=(4, 0), pady=3, sticky="w")
+        # live ring size readout: updates with every scale/D_max change
+        self.ring_label = tk.Label(
+            inner, bg=theme.COLORS["surface"],
+            fg=theme.COLORS["primary_strong"], anchor="w",
+            font=theme.serif(9, "bold"))
+        self.ring_label.grid(row=5, column=0, columnspan=2,
+                             sticky="w", pady=(2, 0))
 
         self.adv_title = tk.Label(inner, bg=theme.COLORS["surface"],
                                   fg=theme.COLORS["primary_strong"],
                                   font=theme.serif(10, "bold"))
-        self.adv_title.grid(row=5, column=0, columnspan=2,
+        self.adv_title.grid(row=6, column=0, columnspan=2,
                             sticky="w", pady=(10, 0))
-        self._field(inner, 6, "roller")
-        self._field(inner, 7, "ecc")
-        self._field(inner, 8, "rim")
-        self._field(inner, 9, "zout")
-        self._field(inner, 10, "rd")
-        self._field(inner, 11, "rpin")
-        self._field(inner, 12, "tol").insert(0, "5")
-        self._field(inner, 13, "nalt").insert(0, "3")
-        self._field(inner, 14, "torque")
+        self._field(inner, 7, "roller")
+        self._field(inner, 8, "ecc")
+        self._field(inner, 9, "rim")
+        self._field(inner, 10, "zout")
+        self._field(inner, 11, "rd")
+        self._field(inner, 12, "rpin")
+        self._field(inner, 13, "tol").insert(0, "5")
+        self._field(inner, 14, "nalt").insert(0, "3")
+        self._field(inner, 15, "torque")
         self.torque_hint_label = tk.Label(
             inner, bg=theme.COLORS["surface"],
             fg=theme.COLORS["primary_strong"], anchor="w",
             justify="left", wraplength=220, font=theme.serif(8, "italic"))
-        self.torque_hint_label.grid(row=15, column=0, columnspan=2,
+        self.torque_hint_label.grid(row=16, column=0, columnspan=2,
                                     sticky="w", pady=(0, 4))
-        self._field(inner, 16, "shaft_hole")
-        self._field(inner, 17, "reserve")
+        self._field(inner, 17, "shaft_hole")
+        self._field(inner, 18, "reserve")
 
         export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
-        export_frame.grid(row=18, column=0, columnspan=2,
+        export_frame.grid(row=19, column=0, columnspan=2,
                           sticky="we", pady=(14, 0))
         self._PART_VALUES = ("disc", "ring", "carrier", "pinplate", "shaft",
                              "all")
@@ -567,6 +574,10 @@ class App(tk.Tk):
 
     def _render(self, design):
         self.kin_label.config(text=cycloid.kinematics_line(design, self._lang))
+        ring = self._parts["ring"]
+        self.ring_label.config(text=i18n.t(
+            "ring_diameter_line", self._lang,
+            outer_d=2.0 * ring["outer_r"], bore_d=2.0 * ring["inner_r"]))
         self._render_checks(design)
         self._render_alternatives(design)
         self._render_parts(design)

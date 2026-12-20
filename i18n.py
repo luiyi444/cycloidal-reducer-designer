@@ -21,6 +21,8 @@ STRINGS = {
         "field_tolerance": "Ratio tolerance (%)",
         "field_n_alt": "Alternatives to list",
         "field_scale": "Scale factor (0.5 = half size)",
+        "ring_diameter_line": "Ring: Ø{outer_d:.1f} mm outside "
+                              "(Ø{bore_d:.1f} mm bore)",
         "section_params": "Parameters",
         "section_results": "Results",
         "section_checks": "Design checks",
@@ -220,6 +222,8 @@ STRINGS = {
         "field_tolerance": "Tolerancia de relación (%)",
         "field_n_alt": "Alternativas a mostrar",
         "field_scale": "Factor de escala (0.5 = mitad)",
+        "ring_diameter_line": "Anillo: Ø{outer_d:.1f} mm exterior "
+                              "(Ø{bore_d:.1f} mm interior)",
         "section_params": "Parámetros",
         "section_results": "Resultados",
         "section_checks": "Condiciones de diseño",

@@ -50,6 +50,17 @@ class TestParts(unittest.TestCase):
         self.assertEqual(p["ring"]["outer_r"], self.d.D_max / 2.0)
         self.assertEqual(len(p["ring"]["pins"]), self.d.Zp)
 
+    def test_ring_outer_diameter_follows_scale(self):
+        # scale=1 (setUp design): the ring fills the D_max envelope
+        self.assertAlmostEqual(self.d.scale, 1.0, places=9)
+        half = cycloid.solve_single(25.0, 120.0, scale=0.5)
+        p = parts.build_parts(half, None)
+        self.assertAlmostEqual(half.scale, 0.5, places=9)
+        self.assertAlmostEqual(p["ring"]["outer_r"],
+                               half.D_max * 0.5 / 2.0, places=9)
+        self.assertAlmostEqual(p["ring"]["inner_r"], half.R + half.Rr,
+                               places=9)
+
     def test_build_parts_with_torque_adds_shaft_and_checks(self):
         p = parts.build_parts(self.d, 50.0)
         self.assertIsNotNone(p["shaft"])

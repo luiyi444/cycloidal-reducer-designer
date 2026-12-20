@@ -30,7 +30,8 @@ class TestI18n(unittest.TestCase):
             self.assertIn(key, i18n.STRINGS["en"])
 
     def test_scale_and_param_info_keys(self):
-        for key in ("field_scale", "param_info_title", "param_info_body"):
+        for key in ("field_scale", "param_info_title", "param_info_body",
+                    "ring_diameter_line"):
             self.assertIn(key, i18n.STRINGS["en"], key)
             self.assertIn(key, i18n.STRINGS["es"], key)
         for lang in ("en", "es"):

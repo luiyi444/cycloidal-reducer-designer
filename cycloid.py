@@ -372,6 +372,7 @@ class Design:
     guidance: list
     alternatives: list
     front: object = None
+    scale: float = 1.0
 
 
 def auto_size(i, D_max):
@@ -479,7 +480,7 @@ def solve_single(i, D_max, scale=1.0, *, R=None, e=None, Rr=None, t_rim=None,
     design = Design(
         kind="cycloid", i=i, D_max=D_max, profile=None, checks=checks,
         feasible=all(c.passed for c in checks), guidance=guidance,
-        alternatives=None, **size,
+        alternatives=None, scale=scale, **size,
         i_real=float(size["Zc"]),
         dev_pct=abs(size["Zc"] - i) / i * 100.0,
     )

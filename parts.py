@@ -94,7 +94,8 @@ def _ring(design):
         y = design.R * math.sin(a)
         pins.append((x, y, pin_r))
         rollers.append((x, y, design.Rr))
-    return {"inner_r": design.R + design.Rr, "outer_r": design.D_max / 2.0,
+    return {"inner_r": design.R + design.Rr,
+            "outer_r": design.D_max * design.scale / 2.0,
             "pin_r": pin_r, "pin_r_pos": design.R, "pins": pins,
             "roller_r": design.Rr, "roller_pos": design.R, "rollers": rollers}
 
