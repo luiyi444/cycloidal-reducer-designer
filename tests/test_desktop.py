@@ -23,6 +23,33 @@ class TestDesktop(unittest.TestCase):
         self.assertIn("Relaci", self.app.ratio_label.cget("text"))
         self.assertTrue(self.app.current_design().feasible)
 
+    def test_scale_field_compacts_design(self):
+        full_ext = self.app.current_design().D_ext
+        self.app.scale_entry.delete(0, "end")
+        self.app.scale_entry.insert(0, "0.5")
+        self.app.recalculate()
+        d = self.app.current_design()
+        self.assertAlmostEqual(d.D_ext, 0.5 * full_ext, places=6)
+        self.assertAlmostEqual(d.Rr, 2.0, places=6)
+        self.assertTrue(d.feasible)
+        self.app.set_language("en")   # the scale value survives relabel
+        self.assertEqual(self.app.scale_entry.get(), "0.5")
+        self.assertIn("Scale", self.app.scale_label.cget("text"))
+
+    def test_param_info_opens_window(self):
+        self.app._show_param_info()
+        wins = [w for w in self.app.winfo_children()
+                if isinstance(w, tk.Toplevel)]
+        self.assertTrue(wins)
+        try:
+            texts = [c for w in wins for c in w.winfo_children()
+                     if isinstance(c, tk.Text)]
+            self.assertTrue(texts)
+            self.assertIn("Escala", texts[0].get("1.0", "end"))
+        finally:
+            for w in wins:
+                w.destroy()
+
     def test_garbage_input_shows_error_not_crash(self):
         self.app.ratio_entry.delete(0, "end")
         self.app.ratio_entry.insert(0, "abc")

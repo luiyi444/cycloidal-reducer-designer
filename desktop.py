@@ -211,32 +211,40 @@ class App(tk.Tk):
 
         self._field(inner, 2, "ratio").insert(0, "25")
         self._field(inner, 3, "dmax").insert(0, "120")
+        self._field(inner, 4, "scale").insert(0, "1.0")
+        # info button next to scale
+        self.info_btn = tk.Button(
+            inner, text="i", width=2, height=1,
+            bg=theme.COLORS["surface"], fg=theme.COLORS["primary"],
+            relief="flat", font=theme.serif(8, "bold"),
+            command=self._show_param_info)
+        self.info_btn.grid(row=4, column=2, padx=(4, 0), pady=3, sticky="w")
 
         self.adv_title = tk.Label(inner, bg=theme.COLORS["surface"],
                                   fg=theme.COLORS["primary_strong"],
                                   font=theme.serif(10, "bold"))
-        self.adv_title.grid(row=4, column=0, columnspan=2,
+        self.adv_title.grid(row=5, column=0, columnspan=2,
                             sticky="w", pady=(10, 0))
-        self._field(inner, 5, "roller")
-        self._field(inner, 6, "ecc")
-        self._field(inner, 7, "rim")
-        self._field(inner, 8, "zout")
-        self._field(inner, 9, "rd")
-        self._field(inner, 10, "rpin")
-        self._field(inner, 11, "tol").insert(0, "5")
-        self._field(inner, 12, "nalt").insert(0, "3")
-        self._field(inner, 13, "torque")
+        self._field(inner, 6, "roller")
+        self._field(inner, 7, "ecc")
+        self._field(inner, 8, "rim")
+        self._field(inner, 9, "zout")
+        self._field(inner, 10, "rd")
+        self._field(inner, 11, "rpin")
+        self._field(inner, 12, "tol").insert(0, "5")
+        self._field(inner, 13, "nalt").insert(0, "3")
+        self._field(inner, 14, "torque")
         self.torque_hint_label = tk.Label(
             inner, bg=theme.COLORS["surface"],
             fg=theme.COLORS["primary_strong"], anchor="w",
             justify="left", wraplength=220, font=theme.serif(8, "italic"))
-        self.torque_hint_label.grid(row=14, column=0, columnspan=2,
+        self.torque_hint_label.grid(row=15, column=0, columnspan=2,
                                     sticky="w", pady=(0, 4))
-        self._field(inner, 15, "shaft_hole")
-        self._field(inner, 16, "reserve")
+        self._field(inner, 16, "shaft_hole")
+        self._field(inner, 17, "reserve")
 
         export_frame = tk.Frame(inner, bg=theme.COLORS["surface"])
-        export_frame.grid(row=17, column=0, columnspan=2,
+        export_frame.grid(row=18, column=0, columnspan=2,
                           sticky="we", pady=(14, 0))
         self._PART_VALUES = ("disc", "ring", "carrier", "pinplate", "shaft",
                              "all")
@@ -465,6 +473,7 @@ class App(tk.Tk):
         self.dual_disc_cb.config(text=i18n.t("field_dual_disc", self._lang))
         for key, i18n_key in (
                 ("ratio", "field_ratio"), ("dmax", "field_d_max"),
+                ("scale", "field_scale"),
                 ("roller", "field_roller_r"), ("ecc", "field_ecc"),
                 ("rim", "field_rim"), ("zout", "field_z_out"),
                 ("rd", "field_rd"), ("rpin", "field_r_pin"),
@@ -500,12 +509,32 @@ class App(tk.Tk):
         text = var.get().strip()
         return cycloid.parse_number(text) if text else None
 
+    def _show_param_info(self):
+        """Window explaining what each left-column parameter does."""
+        if getattr(self, "_param_info_win", None) is not None:
+            self._param_info_win.destroy()
+        win = tk.Toplevel(self)
+        self._param_info_win = win
+        win.title(i18n.t("param_info_title", self._lang))
+        win.config(bg=theme.COLORS["surface"])
+        text = tk.Text(win, wrap="word", width=74, height=26,
+                       bg=theme.COLORS["surface"], fg=theme.COLORS["text"],
+                       relief="flat", font=theme.serif(10),
+                       insertbackground=theme.COLORS["text"])
+        text.insert("1.0", i18n.t("param_info_body", self._lang))
+        text.config(state="disabled")
+        text.pack(fill="both", expand=True, padx=10, pady=10)
+        win.transient(self)
+        win.focus_set()
+
     # ------------------------------------------------------------ solve + render
     def recalculate(self):
         """Re-solve from the current inputs; errors land in the status bar."""
         try:
             i = cycloid.parse_number(self.ratio_var.get())
             d_max = cycloid.parse_number(self.dmax_var.get())
+            scale_text = self.scale_var.get().strip()
+            scale = cycloid.parse_number(scale_text) if scale_text else 1.0
             tol_text = self.tol_var.get().strip()
             tol = cycloid.parse_number(tol_text) if tol_text else 5.0
             nalt_text = self.nalt_var.get().strip()
@@ -518,7 +547,7 @@ class App(tk.Tk):
             d_shaft_hole = self._opt(self.shaft_hole_var)
             n_discs = 2 if self.dual_disc_var.get() else 1
             design = cycloid.solve_single(
-                i, d_max, Rr=self._opt(self.roller_var),
+                i, d_max, scale=scale, Rr=self._opt(self.roller_var),
                 e=self._opt(self.ecc_var), t_rim=self._opt(self.rim_var),
                 Z_out=self._opt(self.zout_var), Rd=self._opt(self.rd_var),
                 r_pin=self._opt(self.rpin_var), tolerance_pct=tol,
