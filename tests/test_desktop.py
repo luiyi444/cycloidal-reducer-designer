@@ -198,9 +198,9 @@ class TestDesktop(unittest.TestCase):
         self.assertTrue(labels)
         self.assertGreaterEqual(labels[0].cget("wraplength"), 340)
 
-    def test_dual_disc_toggle_and_torque_hint(self):
+    def test_dual_disc_toggle(self):
         self.assertFalse(self.app.dual_disc_var.get())
-        self.assertIn("torque", self.app.torque_hint_label.cget("text").lower())
+        self.assertFalse(hasattr(self.app, "torque_entry"))
         self.app.dual_disc_cb.invoke()
         self.assertTrue(self.app.dual_disc_var.get())
         self.assertIn("disc_1", self.app._PART_VALUES)
@@ -238,7 +238,6 @@ class TestDesktop(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         self.app.dual_disc_cb.invoke()
         self.app.part_var.set("all")
-        self.app.torque_entry.insert(0, "10")
         self.app.shaft_hole_entry.insert(0, "5")
         self.app.recalculate()
         self.app.export_dxf(os.path.join(tmp, "kit.dxf"))
@@ -261,26 +260,20 @@ class TestPartsUI(unittest.TestCase):
             w.cget("text") for w in self.app.parts_frame.winfo_children()
             if isinstance(w, tk.Label))
 
-    def test_parts_section_with_torque(self):
-        self.app.torque_entry.insert(0, "50")
+    def test_parts_section_shows_shaft_by_default(self):
+        # no torque is asked for: the shaft is sized from the geometry
         self.app.recalculate()
         text = self._parts_text()
         self.assertIn("7.21", text)     # taladro del disco en la tabla de acople
-        self.assertIn("Eje", text)      # pieza eje listada
-        labels = [w for w in self.app.guidance_frame.winfo_children()]
-        self.assertTrue(labels)         # guidance de parts si algo falla
-
-    def test_no_torque_shows_note_and_no_shaft(self):
-        self.app.recalculate()
-        text = self._parts_text()
-        self.assertNotIn("Eje", text.split("Corona")[0])  # portasalidas si, eje no
+        self.assertIn("Eje", text)      # pieza eje listada siempre
         self.assertIn("Portasalidas", text)
         self.assertIn("Corona", text)
+        labels = [w for w in self.app.guidance_frame.winfo_children()]
+        self.assertFalse(labels)        # la geometria entra por construccion
 
     def test_part_selector_changes_export_target(self):
         self.assertEqual(self.app.part_var.get(), "disc")
         self.app.part_var.set("shaft")
-        self.app.torque_entry.insert(0, "10")   # pasa los tres checks
         self.app.recalculate()
         path = os.path.join(tempfile.mkdtemp(), "s.txt")
         self.app.export_inventor(path)
@@ -292,7 +285,6 @@ class TestPartsUI(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         self.app.part_var.set("all")
         self.assertIn("pinplate", self.app._PART_VALUES)
-        self.app.torque_entry.insert(0, "10")
         self.app.recalculate()
         self.app.export_dxf(os.path.join(tmp, "kit.dxf"))
         written = sorted(os.listdir(tmp))
@@ -305,7 +297,6 @@ class TestPartsUI(unittest.TestCase):
                                       encoding="ascii").read())
 
     def test_parts_section_survives_language_switch(self):
-        self.app.torque_entry.insert(0, "50")
         self.app.recalculate()
         self.app.set_language("en")
         rows = [w.cget("text") for w in self.app.parts_frame.winfo_children()]
@@ -329,9 +320,9 @@ class TestPartsUI(unittest.TestCase):
         self.app._set_diagram("top")
         self.assertEqual(self.app.legend_frame.winfo_manager(), "pack")
 
-    def test_diagram_shaft_without_torque_shows_guidance(self):
+    def test_diagram_shaft_draws_journal_by_default(self):
         self.app._set_diagram("shaft")
-        self.assertIn("par de entrada", self._canvas_text())
+        self.assertIn("JOURNAL", self._canvas_text())
 
     def test_diagram_view_survives_language_switch(self):
         self.app._set_diagram("ring")

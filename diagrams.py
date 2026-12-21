@@ -285,7 +285,7 @@ def _draw_pinplate(v):
 def _draw_shaft(v, p):
     s = p["shaft"]
     if s is None:
-        v.message("parts_no_torque")
+        v.message("parts_no_shaft")
         return
     d = v.d
     dual = s.get("n_discs", 1) == 2
@@ -379,7 +379,7 @@ def _draw_shaft(v, p):
 def _draw_assembly(v, p):
     s = p["shaft"]
     if s is None:
-        v.message("parts_no_torque")
+        v.message("parts_no_shaft")
         return
     d = v.d
     e = s["offset"]

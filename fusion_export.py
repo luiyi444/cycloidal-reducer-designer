@@ -92,12 +92,12 @@ def run(context):
 """
 
 
-def _part_geometry(design, part, T_in, coupling_reserve, n_discs=1,
+def _part_geometry(design, part, coupling_reserve, n_discs=1,
                    d_shaft_hole=None):
     """(front-view circles, coupling table rows) for one part."""
     if part == "shaft":
         out = parts.require_exportable_shaft(
-            design, T_in, coupling_reserve, n_discs=n_discs,
+            design, coupling_reserve, n_discs=n_discs,
             d_shaft_hole=d_shaft_hole)
         s = out["shaft"]
         circles = [(0.0, 0.0, design.bore_r)]
@@ -106,7 +106,7 @@ def _part_geometry(design, part, T_in, coupling_reserve, n_discs=1,
         if s.get("d_hole") is not None:
             circles.append((0.0, 0.0, s["d_hole"] / 2.0))
         return circles, out["coupling"]
-    out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve,
+    out = parts.build_parts(design, coupling_reserve=coupling_reserve,
                             n_discs=n_discs, d_shaft_hole=d_shaft_hole)
     if part == "ring":
         circles = [(0.0, 0.0, design.R + design.Rr),
@@ -136,7 +136,7 @@ def _part_geometry(design, part, T_in, coupling_reserve, n_discs=1,
     return circles, out["coupling"]
 
 
-def generate_fusion_script(design, part="disc", T_in=None,
+def generate_fusion_script(design, part="disc",
                            coupling_reserve=None, n_discs=1,
                            d_shaft_hole=None):
     """Return the Fusion 360 API script for the design as a string.
@@ -145,12 +145,11 @@ def generate_fusion_script(design, part="disc", T_in=None,
     rotates output holes by 180/(Zp-1) deg); "ring", "carrier",
     "pinplate" and "shaft" return one transmission part as front-view
     circles with the coupling table as comments. The shaft refuses to
-    export without a torque, without an eccentric stage, or while a
-    coupling check fails.
+    export without an eccentric stage, or while a coupling check fails.
     """
     if part not in ("disc", "disc_1", "disc_2"):
         circles, coupling_rows = _part_geometry(
-            design, part, T_in, coupling_reserve, n_discs=n_discs,
+            design, part, coupling_reserve, n_discs=n_discs,
             d_shaft_hole=d_shaft_hole)
         data = "\n".join("    ({:.6f}, {:.6f}, {:.6f}),".format(x, y, r)
                          for x, y, r in circles)

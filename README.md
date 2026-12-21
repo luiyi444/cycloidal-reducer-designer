@@ -61,9 +61,9 @@ names its elements with leader-line callouts that carry the numbers of
 the transmission currently on screen — the same layer names the DXF
 uses (PROFILE, OUTPUT, BORE, RING, CARRIERPINS, JOURNAL…), in the same
 color as the element they point at, so every figure in the parts panel
-can be located on the shape. The shaft and assembly diagrams need the
-input torque; without it they answer with the same guidance as the
-parts panel.
+can be located on the shape. The shaft and assembly diagrams are drawn
+from the geometry alone; a design with no eccentric stage answers with
+a short note instead.
 
 ## Using the exports
 
@@ -124,9 +124,9 @@ diameters the README and the coupling table state.
 
 ## Transmission parts
 
-A cycloidal reducer is more than its disc. With an input torque given
-(Advanced → *Input torque T*), the program sizes the four parts around
-the disc so the set assembles into a working transmission:
+A cycloidal reducer is more than its disc. The program sizes the four
+parts around the disc from the geometry alone, so the set assembles
+into a working transmission:
 
 | Part | What it is | Geometry the program gives you |
 |------|------------|--------------------------------|
@@ -135,18 +135,15 @@ the disc so the set assembles into a working transmission:
 | Fixed ring | The hatched ring the rollers ride in | Bore radius `R + Rr`, outside radius `D_max/2`, `Zp` roller pins of radius `0.6·Rr` on the pitch circle |
 | Roller pin plate | Carries the ring's rollers, bolted to the ring's face | Plate of radius `R + 0.6·Rr + t_rim`, `Zp` roller pins of radius `0.6·Rr` on the pitch circle `R`, central bore of radius `bore_r + e` |
 
-The shaft is sized as a solid shaft in pure torsion at the eccentric
-stage: `T_ecc = T_in` for a single stage, `T_ecc = T_in · i1_real` when a
-front planetary stage multiplies the torque first. The diameter follows
-`d_in = (16·T_ecc / (π·τ))^(1/3)` with an allowable shear stress of
-τ = 40 MPa — conservative on purpose, since the eccentric journal also
-carries bending from the cycloid contact forces. The journal grows to
-`d_in` when the torque demands it, and three checks then police the
-result: the bearing plus journal must still fit the disc bore
-(`bore_fit`), the journal must cover the input-shaft minimum
-(`journal_covers`), and its shear must stay under τ (`journal_torsion`).
-A failed check comes with guidance naming the concrete way out (lower
-the torque, enlarge the design).
+The shaft is sized from the geometry alone, never from a torque: on
+the direct seat (no bearing ticked) the journal fills the disc bore
+minus 0.2 mm of running clearance, and the input stub keeps the
+journal diameter — the largest, most space-efficient shaft the bore
+admits, so it always fits by construction. With a real eccentric
+bearing ticked, the journal is machined to its ID and the stub keeps
+that diameter; the bearing OD must still fit the bore (`bearing_fit`).
+A failed check comes with guidance naming the concrete way out (raise
+`e` for a bigger bore, pick a smaller bearing).
 
 **The coupling is deliberately left to you.** The shaft ends in a plain
 cylindrical stub — Ø `d_in`, reserved length `l_couple` (default
@@ -171,9 +168,9 @@ of the Parts section: disc bore (Ø and radius), eccentric bearing
 - *Eccentric input shaft* — front view (`BEARING` bore envelope,
   `JOURNAL` eccentric circle, `SHAFT` stub circle) and, in the DXF, a
   side view to the right of the front one with the journal and coupling
-  stub lengths as rectangles. Requires a positive input torque, an
-  eccentric stage, and every coupling check passing — otherwise the
-  export refuses rather than write a shaft that cannot be assembled.
+  stub lengths as rectangles. Requires an eccentric stage and every
+  coupling check passing — otherwise the export refuses rather than
+  write a shaft that cannot be assembled.
 - *All parts* — writes five files next to the chosen path, suffixed
   `_disc`, `_ring`, `_carrier`, `_pinplate` and `_shaft`. The shaft obeys
   the same refusal rule, so the kit exports only when it assembles.
@@ -194,7 +191,7 @@ an outer circle is material to extrude; circles in a `*PINS` group or
 part file carries only its own geometry — the disc has no ring
 construction in it. The one genuinely counter-intuitive part is the
 eccentric shaft. All numbers below are the reference case (i = 25,
-D_max = 120, T = 10 N·m, every check passing).
+D_max = 120, every check passing).
 
 ### Cycloid disc
 
@@ -229,21 +226,22 @@ the machine from working.
 
 ![Front view of the eccentric input shaft export: the JOURNAL circle (orange, eccentric lobe), the SHAFT circle (plum, input stub) and the dashed BEARING reference circle (disc bore), with the e = 2.40 mm offset between the two centers](docs/figures/shaft-front.png)
 
-![Side section of the assembled eccentric input shaft: the cycloid disc, the hatched eccentric bearing in its bore, the JOURNAL lobe inside it and the SHAFT stub continuing outward on a parallel axis e = 2.40 mm below](docs/figures/shaft-side.png)
+![Side section of the assembled eccentric input shaft: the cycloid disc, the JOURNAL lobe filling its bore on the direct seat, and the SHAFT stub continuing outward on a parallel axis e = 2.40 mm below](docs/figures/shaft-side.png)
 
 The figures use the reference-case numbers. Reading them: **JOURNAL**
 (orange) is the lobe that enters the disc — it turns about its own axis,
 offset `e` from the input axis. **SHAFT** (plum) is the input stub you
-couple the motor to. **BEARING** (hatched) is the eccentric bearing — a
-ring, ID `d_ecc`, OD `2·bore_r` — that joins lobe and disc bore; in the
-front view it appears only as the dashed reference circle you check the
-bearing's outside diameter against.
+couple the motor to. **BEARING** is the disc bore reference: in the
+front view it appears only as the dashed circle you check the
+bearing's outside diameter against, and with a real eccentric bearing
+ticked it becomes the ring — ID `d_ecc`, OD `2·bore_r` — that joins
+lobe and disc bore.
 
-1. Extrude the `JOURNAL` circle (Ø `d_ecc` = 11.42 mm, centered at
-   (`e`, 0) = (2.40, 0)) by `l_ecc` = 11.42 mm. This is the lobe that
+1. Extrude the `JOURNAL` circle (Ø `d_ecc` = 14.22 mm, centered at
+   (`e`, 0) = (2.40, 0)) by `l_ecc` = 14.22 mm. This is the lobe that
    enters the disc's bearing seat.
-2. Extrude the `SHAFT` circle (Ø `d_in` = 10.84 mm, centered at (0, 0))
-   by `l_couple` = 16.26 mm, starting at the journal's far face. This is
+2. Extrude the `SHAFT` circle (Ø `d_in` = 14.22 mm, centered at (0, 0))
+   by `l_couple` = 21.33 mm, starting at the journal's far face. This is
    the stub you couple to the motor — keyway, clamping set or flange is
    your design.
 3. Join both extrusions into one body. Axial order: journal first (into

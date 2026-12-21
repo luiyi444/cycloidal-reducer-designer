@@ -35,13 +35,13 @@ Dim MM As Double = 0.1
 """
 
 
-def _part_circle_lines(design, part, T_in, coupling_reserve, n_discs=1,
+def _part_circle_lines(design, part, coupling_reserve, n_discs=1,
                        d_shaft_hole=None):
     """Coupling-table comments plus one AddByCenterRadius call per circle
     of the part's front view."""
     if part == "shaft":
         out = parts.require_exportable_shaft(
-            design, T_in, coupling_reserve, n_discs=n_discs,
+            design, coupling_reserve, n_discs=n_discs,
             d_shaft_hole=d_shaft_hole)
         s = out["shaft"]
         circles = [(0.0, 0.0, design.bore_r)]
@@ -51,7 +51,7 @@ def _part_circle_lines(design, part, T_in, coupling_reserve, n_discs=1,
             circles.append((0.0, 0.0, s["d_hole"] / 2.0))
         coupling = out["coupling"]
     else:
-        out = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve,
+        out = parts.build_parts(design, coupling_reserve=coupling_reserve,
                                 n_discs=n_discs, d_shaft_hole=d_shaft_hole)
         if part == "ring":
             circles = [(0.0, 0.0, design.R + design.Rr),
@@ -88,7 +88,7 @@ def _part_circle_lines(design, part, T_in, coupling_reserve, n_discs=1,
     return comments + lines
 
 
-def generate_inventor_snippet(design, part="disc", T_in=None,
+def generate_inventor_snippet(design, part="disc",
                               coupling_reserve=None, n_discs=1,
                               d_shaft_hole=None):
     """Return the iLogic/VBA snippet for the design as a string.
@@ -101,7 +101,7 @@ def generate_inventor_snippet(design, part="disc", T_in=None,
     if part not in ("disc", "disc_1", "disc_2"):
         head = _HEADER.format(i_real=design.i_real, zc=design.Zc)
         return head + "\n".join(
-            _part_circle_lines(design, part, T_in, coupling_reserve,
+            _part_circle_lines(design, part, coupling_reserve,
                                n_discs=n_discs,
                                d_shaft_hole=d_shaft_hole)) + "\n"
     disc = 2 if part == "disc_2" else 1

@@ -77,23 +77,20 @@ class TestPartDxf(unittest.TestCase):
 
     def test_part_layers(self):
         d = self.d
-        p = parts.build_parts(d, 50.0)
+        p = parts.build_parts(d)
         for part, layer in (("ring", "RING"), ("carrier", "CARRIERPINS")):
             path = os.path.join(self.tmp, "p_%s.dxf" % part)
             dxf.write_dxf(path, d, part=part)
             text = open(path, encoding="ascii").read()
             self.assertIn(layer, text)
-        # el eje: circulos de fuste y muñon con sus diametros exactos
-        # (T=10 pasa los tres checks de acople con el diseño de referencia)
+        # el eje: circulos de fuste y muñon con sus diametros geometricos,
+        # sin pedir ningun par de entrada
         path = os.path.join(self.tmp, "p_shaft.dxf")
-        dxf.write_dxf(path, d, part="shaft", T_in=10.0)
+        dxf.write_dxf(path, d, part="shaft")
         text = open(path, encoding="ascii").read()
-        s10 = parts.shaft_sizes(d, 10.0)
+        s10 = parts.shaft_sizes(d)
         self.assertIn("{:.6f}".format(s10["d_in"] / 2.0), text)
         self.assertIn("{:.6f}".format(s10["d_ecc"] / 2.0), text)
-        # el eje sin par: ValueError, nunca una pieza falsa
-        with self.assertRaises(ValueError):
-            dxf.write_dxf(os.path.join(self.tmp, "bad.dxf"), d, part="shaft")
         # disco: byte-idéntico al comportamiento actual (sin part=)
         old = os.path.join(self.tmp, "old.dxf")
         new = os.path.join(self.tmp, "new.dxf")
@@ -112,16 +109,17 @@ class TestPartDxf(unittest.TestCase):
         bad = rv.solve_rv(2000.0, 120.0)
         with self.assertRaises(ValueError):
             dxf.write_dxf(os.path.join(self.tmp, "x.dxf"), bad,
-                          part="shaft", T_in=50.0)
-        # bore_fit falla (r_pin=2 -> taladro 8.8; el eje crece a 37.1):
-        # nunca se exporta un eje que no entra
-        d2 = cycloid.solve_single(25.0, 120.0, r_pin=2.0)
+                          part="shaft")
+        # bearing_fit falla (OD 24 > taladro 14.42): nunca se exporta
+        # un eje que no entra en el disco
+        d2 = cycloid.solve_single(25.0, 120.0, bearing_seat="eccentric",
+                                  bearing_id=12.0, bearing_od=24.0)
         with self.assertRaises(ValueError):
             dxf.write_dxf(os.path.join(self.tmp, "y.dxf"), d2,
-                          part="shaft", T_in=400.0)
+                          part="shaft")
 
     def test_ring_geometry_round_trip(self):
-        p = parts.build_parts(self.d, 50.0)
+        p = parts.build_parts(self.d)
         path = os.path.join(self.tmp, "ring.dxf")
         dxf.write_dxf(path, self.d, part="ring")
         data = dxf.read_dxf(path)
@@ -142,7 +140,7 @@ class TestPartDxf(unittest.TestCase):
         self.assertAlmostEqual(max(ring_circles), 30.0, places=4)
 
     def test_pin_plate_export(self):
-        pp = parts.build_parts(self.d, None)["pin_plate"]
+        pp = parts.build_parts(self.d)["pin_plate"]
         path = os.path.join(self.tmp, "pinplate.dxf")
         dxf.write_dxf(path, self.d, part="pinplate")
         data = dxf.read_dxf(path)
@@ -189,7 +187,7 @@ class TestPartDxf(unittest.TestCase):
 
     def test_shaft_dxf_dual_disc_and_input_hole(self):
         p = os.path.join(self.tmp, "shaft.dxf")
-        dxf.write_dxf(p, self.d, part="shaft", T_in=10.0, n_discs=2,
+        dxf.write_dxf(p, self.d, part="shaft", n_discs=2,
                       d_shaft_hole=5.0)
         r = dxf.read_dxf(p)
         journals = [(x, y, rad) for layer, x, y, rad in r["circles"]

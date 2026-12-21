@@ -84,9 +84,8 @@ STRINGS = {
         "part_pinplate": "Roller pin plate",
         "part_shaft": "Eccentric input shaft",
         "part_all": "All parts",
-        "parts_no_torque": "Enter the input torque (Advanced) to size "
-                           "the eccentric shaft; carrier and ring do not "
-                           "depend on it.",
+        "parts_no_shaft": "This design has no eccentric stage, so "
+                         "there is no eccentric shaft to draw.",
         "parts_shaft_line": "Eccentric shaft: shaft {d_in:.2f} mm, "
                             "journal {d_ecc:.2f} mm, offset {e:.2f} mm, "
                             "length {t:.1f} mm",
@@ -135,8 +134,6 @@ STRINGS = {
         "diagram_assembly_note": "Schematic section",
         "btn_refresh": "Refresh",
         "field_dual_disc": "2 cycloid discs (180 deg)",
-        "field_torque": "Approx. torque T (N*m)",
-        "torque_hint": "Enter approx. torque to generate the eccentric shaft",
         "field_shaft_hole": "Input shaft hole dia (mm)",
         "field_reserve": "Coupling reserve (mm)",
         "field_bearings": "Consider bearings",
@@ -171,8 +168,6 @@ STRINGS = {
                            "before the ratio check fails. It changes only the verdict, not the geometry.\n"
                            "Alternatives to list: how many neighbouring ratios appear in the Alternatives "
                            "section. Information only.\n"
-                           "Approx. torque: sizes only the eccentric input shaft and its checks. Without "
-                           "it, no shaft part is generated; everything else still works.\n"
                            "Input shaft hole: diameter of the centre bore in the input shaft. Blank = no "
                            "hole.\n"
                            "Coupling reserve: extra millimetres of shaft length left for your coupling. "
@@ -189,17 +184,10 @@ STRINGS = {
                            "margin in the output-pin fit check does not — below about 0.3 that check can "
                            "fail. That is a real manufacturing warning: at that size the pin no longer "
                            "fits with margin.",
-        "check_bore_fit": "Journal fits the disc bore",
-        "check_journal_covers": "Journal covers the input shaft minimum",
-        "check_journal_torsion": "Journal torsion under T_ecc",
         "check_shaft_hole_fit": "Input shaft center hole fits inside stub",
         "guidance_shaft_hole_fit": "Input shaft hole {d_hole:.2f} mm is "
                                    "larger than stub {d_in:.2f} mm: reduce "
-                                   "hole diameter or raise torque.",
-        "guidance_bore_fit": "The eccentric journal Ø{d_ecc:.2f} mm does "
-                             "not fit the disc bore Ø{d_bore:.2f} mm: lower "
-                             "the input torque or enlarge the design (a "
-                             "larger e raises the bore).",
+                                   "hole diameter.",
         "check_bearing_fit": "Bearing OD fits the disc bore",
         "guidance_bearing_fit": "Bearing OD {d_od:.2f} mm does not fit the "
                                 "disc bore Ø{d_bore:.2f} mm: raise e for a "
@@ -214,13 +202,6 @@ STRINGS = {
                                 "{rd:.2f} mm breaks out of the disc "
                                 "(room {room:.2f} mm): pick a smaller OD "
                                 "or a larger design.",
-        "guidance_journal_small": "The journal {d_ecc:.2f} mm is smaller "
-                                  "than the input shaft minimum "
-                                  "{d_in:.2f} mm: lower the input torque.",
-        "guidance_journal_torsion": "The journal works at {tau:.1f} MPa "
-                                    "shear, above the {tau_allow:.0f} MPa "
-                                    "allowable: enlarge the design or "
-                                    "lower the input torque.",
         "export_dxf": "Export DXF",
         "export_fusion": "Fusion 360 script",
         "export_inventor": "Inventor snippet",
@@ -332,9 +313,8 @@ STRINGS = {
         "part_pinplate": "Placa de pines de rodillos",
         "part_shaft": "Eje excéntrico de entrada",
         "part_all": "Todas las piezas",
-        "parts_no_torque": "Introduce el par de entrada (Avanzado) para "
-                           "dimensionar el eje excéntrico; el portasalidas "
-                           "y la corona no dependen de él.",
+        "parts_no_shaft": "Este diseño no tiene etapa excéntrica, así "
+                         "que no hay eje excéntrico para dibujar.",
         "parts_shaft_line": "Eje excéntrico: fuste {d_in:.2f} mm, muñón "
                             "{d_ecc:.2f} mm, excentricidad {e:.2f} mm, "
                             "longitud {t:.1f} mm",
@@ -386,8 +366,6 @@ STRINGS = {
         "diagram_assembly_note": "Corte esquemático",
         "btn_refresh": "Actualizar",
         "field_dual_disc": "2 discos cicloidales (180°)",
-        "field_torque": "Torque aprox. T (N*m)",
-        "torque_hint": "Ingresa un torque aprox. para generar el eje excéntrico",
         "field_shaft_hole": "Diám. eje entrada (orificio) (mm)",
         "field_reserve": "Reserva de acople (mm)",
         "field_bearings": "Considerar rodamientos",
@@ -424,8 +402,6 @@ STRINGS = {
                            "geometría.\n"
                            "Alternativas a mostrar: cuántas relaciones vecinas aparecen en la sección de "
                            "alternativas. Solo informativo.\n"
-                           "Torque aprox.: dimensiona solo el eje excéntrico de entrada y sus checks. Sin "
-                           "torque no se genera la pieza del eje; el resto funciona igual.\n"
                            "Orificio del eje de entrada: diámetro del taladro central del eje. Vacío = sin "
                            "taladro.\n"
                            "Reserva de acople: milímetros extra de longitud de eje para tu acople. Solo "
@@ -443,17 +419,9 @@ STRINGS = {
                            "2 mm del ajuste de pines de salida no: por debajo de ~0.3 ese check puede "
                            "fallar. Es un aviso real de fabricación: a ese tamaño el pin ya no cabe con "
                            "margen.",
-        "check_bore_fit": "El muñón cabe en el taladro del disco",
-        "check_journal_covers": "El muñón cubre el mínimo del fuste de entrada",
-        "check_journal_torsion": "Torsión del muñón bajo T_ecc",
         "check_shaft_hole_fit": "El orificio del eje de entrada cabe en el fuste",
         "guidance_shaft_hole_fit": "El orificio de {d_hole:.2f} mm supera el "
-                                   "fuste de {d_in:.2f} mm: reduce el diámetro "
-                                   "o aumenta el torque.",
-        "guidance_bore_fit": "El muñón excéntrico de Ø{d_ecc:.2f} mm no "
-                             "cabe en el taladro del disco de "
-                             "Ø{d_bore:.2f} mm: baja el torque o agranda "
-                             "el diseño (una e mayor agranda el taladro).",
+                                   "fuste de {d_in:.2f} mm: reduce el diámetro.",
         "check_bearing_fit": "El OD del rodamiento cabe en el taladro del disco",
         "guidance_bearing_fit": "El OD del rodamiento de {d_od:.2f} mm no "
                                 "cabe en el taladro del disco de "
@@ -470,13 +438,6 @@ STRINGS = {
                                 "en Rd {rd:.2f} mm rompe el disco "
                                 "(espacio {room:.2f} mm): elige un OD "
                                 "menor o un diseño más grande.",
-        "guidance_journal_small": "El muñón de {d_ecc:.2f} mm es menor que "
-                                  "el mínimo del fuste de entrada "
-                                  "{d_in:.2f} mm: baja el par de entrada.",
-        "guidance_journal_torsion": "El muñón trabaja a {tau:.1f} MPa de "
-                                    "cortante, por encima del admisible de "
-                                    "{tau_allow:.0f} MPa: agranda el diseño "
-                                    "o baja el par de entrada.",
         "export_dxf": "Exportar DXF",
         "export_fusion": "Script de Fusion 360",
         "export_inventor": "Snippet de Inventor",

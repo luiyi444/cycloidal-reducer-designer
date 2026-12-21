@@ -7,6 +7,7 @@ import cycloid
 import diagrams
 import i18n
 import parts
+import rv
 
 
 def canvas_text(canvas):
@@ -23,7 +24,7 @@ class TestDiagrams(unittest.TestCase):
         self.root = tk.Tk()
         self.root.withdraw()
         self.design = cycloid.solve_single(25.0, 120.0)
-        self.parts = parts.build_parts(self.design, 10.0)
+        self.parts = parts.build_parts(self.design)
         self.canvas = tk.Canvas(self.root, width=460, height=460)
 
     def tearDown(self):
@@ -66,10 +67,11 @@ class TestDiagrams(unittest.TestCase):
         self.assertIn("SHAFT", text)
         self.assertIn("BEARING", text)
 
-    def test_shaft_view_without_torque_answers_with_guidance(self):
-        no_torque = parts.build_parts(self.design, None)
-        text = self.draw("shaft", parts_dict=no_torque)
-        self.assertIn(i18n.t("parts_no_torque", "en"), text)
+    def test_shaft_view_without_eccentric_stage_answers_with_guidance(self):
+        bad = rv.solve_rv(2000.0, 120.0)     # front None: no shaft at all
+        no_stage = parts.build_parts(bad)
+        text = self.draw("shaft", design=bad, parts_dict=no_stage)
+        self.assertIn(i18n.t("parts_no_shaft", "en"), text)
 
     def test_assembly_view_names_parts_and_keeps_e_dim(self):
         s = self.parts["shaft"]
@@ -78,10 +80,11 @@ class TestDiagrams(unittest.TestCase):
         self.assertIn("BEARING", text)
         self.assertIn("e = {:.2f}".format(s["offset"]), text)
 
-    def test_assembly_view_without_torque_answers_with_guidance(self):
-        no_torque = parts.build_parts(self.design, None)
-        text = self.draw("assembly", parts_dict=no_torque)
-        self.assertIn(i18n.t("parts_no_torque", "en"), text)
+    def test_assembly_view_without_eccentric_stage_answers_with_guidance(self):
+        bad = rv.solve_rv(2000.0, 120.0)
+        no_stage = parts.build_parts(bad)
+        text = self.draw("assembly", design=bad, parts_dict=no_stage)
+        self.assertIn(i18n.t("parts_no_shaft", "en"), text)
 
     def test_views_translate_to_spanish(self):
         expected = {"ring": "cámara de rodillos",

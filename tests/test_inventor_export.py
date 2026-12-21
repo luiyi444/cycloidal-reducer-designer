@@ -41,8 +41,7 @@ class TestInventorSnippet(unittest.TestCase):
         ring = inventor_export.generate_inventor_snippet(d, part="ring")
         self.assertIn("CreatePoint2d", ring)
         self.assertNotIn("AddByTwoPoints", ring)   # piezas: solo circulos
-        shaft = inventor_export.generate_inventor_snippet(d, part="shaft",
-                                                          T_in=10.0)
+        shaft = inventor_export.generate_inventor_snippet(d, part="shaft")
         self.assertIn("CreatePoint2d", shaft)
         self.assertIn("AddByCenterRadius", shaft)
         self.assertNotIn("AddByTwoPoints", shaft)
@@ -50,15 +49,11 @@ class TestInventorSnippet(unittest.TestCase):
         # disco sin part= == disco con part="disc" (byte-idéntico)
         self.assertEqual(inventor_export.generate_inventor_snippet(d),
                          inventor_export.generate_inventor_snippet(d, part="disc"))
-        # el eje sin par: ValueError, nunca una pieza falsa
-        with self.assertRaises(ValueError):
-            inventor_export.generate_inventor_snippet(d, part="shaft")
         # RV inviable (front None): sin etapa excentrica, sin eje
         import rv
         bad = rv.solve_rv(2000.0, 120.0)
         with self.assertRaises(ValueError):
-            inventor_export.generate_inventor_snippet(bad, part="shaft",
-                                                      T_in=50.0)
+            inventor_export.generate_inventor_snippet(bad, part="shaft")
 
     def test_disc_snippet_draws_bearing_bore(self):
         d = cycloid.solve_single(25.0, 120.0)
@@ -93,9 +88,8 @@ class TestInventorSnippet(unittest.TestCase):
 
     def test_part_snippet_converts_mm_to_inventor_cm(self):
         d = cycloid.solve_single(25.0, 120.0)
-        shaft = parts.build_parts(d, 10.0)["shaft"]
-        text = inventor_export.generate_inventor_snippet(
-            d, part="shaft", T_in=10.0)
+        shaft = parts.build_parts(d)["shaft"]
+        text = inventor_export.generate_inventor_snippet(d, part="shaft")
         self.assertIn("Dim MM As Double = 0.1", text)
         self.assertIn("{:.6f} * MM".format(shaft["offset"]), text)
         self.assertIn("{:.6f} * MM".format(shaft["d_ecc"] / 2.0), text)
@@ -131,7 +125,7 @@ class TestInventorSnippet(unittest.TestCase):
             design.Rd * math.cos(ang), design.Rd * math.sin(ang)), s2)
 
         shaft_s = inventor_export.generate_inventor_snippet(
-            design, part="shaft", T_in=10.0, n_discs=2, d_shaft_hole=5.0)
+            design, part="shaft", n_discs=2, d_shaft_hole=5.0)
         self.assertIn("CreatePoint2d(-{:.6f} * MM, 0.000000 * MM)".format(
             design.e), shaft_s)
         self.assertIn("CreatePoint2d({:.6f} * MM, 0.000000 * MM)".format(

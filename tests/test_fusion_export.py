@@ -41,13 +41,11 @@ class TestFusionScript(unittest.TestCase):
         # disco sin part= == disco con part="disc" (byte-idéntico)
         self.assertEqual(fusion_export.generate_fusion_script(d),
                          fusion_export.generate_fusion_script(d, part="disc"))
-        # el eje sin par: ValueError, nunca una pieza falsa
+        # bearing_fit falla (OD 24 > taladro 14.42) -> el eje no se exporta
+        d2 = cycloid.solve_single(25.0, 120.0, bearing_seat="eccentric",
+                                  bearing_id=12.0, bearing_od=24.0)
         with self.assertRaises(ValueError):
-            fusion_export.generate_fusion_script(d, part="shaft")
-        # bore_fit falla -> el eje no se exporta
-        d2 = cycloid.solve_single(25.0, 120.0, r_pin=2.0)
-        with self.assertRaises(ValueError):
-            fusion_export.generate_fusion_script(d2, part="shaft", T_in=400.0)
+            fusion_export.generate_fusion_script(d2, part="shaft")
 
     def test_disc_script_draws_bearing_bore(self):
         d = cycloid.solve_single(25.0, 120.0)
@@ -78,9 +76,8 @@ class TestFusionScript(unittest.TestCase):
 
     def test_part_script_converts_mm_to_fusion_cm(self):
         d = cycloid.solve_single(25.0, 120.0)
-        shaft = parts.build_parts(d, 10.0)["shaft"]
-        text = fusion_export.generate_fusion_script(
-            d, part="shaft", T_in=10.0)
+        shaft = parts.build_parts(d)["shaft"]
+        text = fusion_export.generate_fusion_script(d, part="shaft")
         compile(text, "shaft.py", "exec")
         self.assertIn("MM = 0.1", text)
         # journal circle: center offset and radius in cm at draw time
@@ -133,7 +130,7 @@ class TestFusionScript(unittest.TestCase):
             design.Rd * math.cos(ang), design.Rd * math.sin(ang)), s2)
 
         shaft_s = fusion_export.generate_fusion_script(
-            design, part="shaft", T_in=10.0, n_discs=2, d_shaft_hole=5.0)
+            design, part="shaft", n_discs=2, d_shaft_hole=5.0)
         compile(shaft_s, "shaft2.py", "exec")
         self.assertIn("(-{:.6f}, 0.000000".format(design.e), shaft_s)
         self.assertIn("({:.6f}, 0.000000".format(design.e), shaft_s)

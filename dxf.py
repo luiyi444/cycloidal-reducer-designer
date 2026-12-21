@@ -47,22 +47,22 @@ def _rect(out, layer, x1, y1, x2, y2):
     _line(out, layer, x1, y2, x1, y1)
 
 
-def write_dxf(path, design, part="disc", T_in=None, coupling_reserve=None,
+def write_dxf(path, design, part="disc", coupling_reserve=None,
               n_discs=1, d_shaft_hole=None):
     """Write the design as DXF R12 ASCII (mm).
 
     part="disc" / "disc_1" / "disc_2" write the disc (disc_2 rotates
     output holes by 180/(Zp-1) deg); "ring", "carrier", "pinplate" and
     "shaft" write only that transmission part, with the coupling table
-    attached as 999 comments. The shaft refuses to export without a
-    torque, without an eccentric stage, or while a coupling check fails.
+    attached as 999 comments. The shaft refuses to export without an
+    eccentric stage, or while a coupling check fails.
     """
     if part in ("disc", "disc_1", "disc_2"):
         _write_disc(path, design, disc=2 if part == "disc_2" else 1)
         return
     if part not in _PART_LAYERS:
         raise ValueError("unknown part: {}".format(part))
-    _write_part(path, design, part, T_in, coupling_reserve, n_discs,
+    _write_part(path, design, part, coupling_reserve, n_discs,
                 d_shaft_hole)
 
 
@@ -98,16 +98,16 @@ def _write_disc(path, design, disc=1):
         fh.write("\n".join(out) + "\n")
 
 
-def _write_part(path, design, part, T_in, coupling_reserve, n_discs=1,
+def _write_part(path, design, part, coupling_reserve, n_discs=1,
                 d_shaft_hole=None):
     """One transmission part: front view (mm, Y up), side view at the
     right of it (x from D_max*scale), coupling table as 999 comments."""
     if part == "shaft":
         p = parts.require_exportable_shaft(
-            design, T_in, coupling_reserve, n_discs=n_discs,
+            design, coupling_reserve, n_discs=n_discs,
             d_shaft_hole=d_shaft_hole)
     else:
-        p = parts.build_parts(design, T_in, coupling_reserve=coupling_reserve,
+        p = parts.build_parts(design, coupling_reserve=coupling_reserve,
                               n_discs=n_discs, d_shaft_hole=d_shaft_hole)
     out = []
     _pairs(out, 0, "SECTION", 2, "HEADER")
